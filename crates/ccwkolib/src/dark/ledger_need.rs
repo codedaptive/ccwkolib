@@ -11,16 +11,20 @@ pub fn ledger_need<S: Store>(
     let Ledger::Enabled(store) = ledger else {
         return Answer::Disabled;
     };
-    let order = match store.read(id) {
-        Ok(Some(order)) => order,
-        Ok(None) => return Answer::NotFound,
-        Err(error) => return Answer::StoreFailed(error),
-    };
-    match add_needs(&order, paths, &report) {
-        Ok(updated) => match store.write(&updated) {
-            Ok(()) => Answer::Done(updated),
-            Err(error) => Answer::StoreFailed(error),
-        },
-        Err(refusal) => Answer::Refused(refusal),
-    }
+    store
+        .hold(|store| {
+            let order = match store.read(id) {
+                Ok(Some(order)) => order,
+                Ok(None) => return Answer::NotFound,
+                Err(error) => return Answer::StoreFailed(error),
+            };
+            match add_needs(&order, paths, &report) {
+                Ok(updated) => match store.write(&updated) {
+                    Ok(()) => Answer::Done(updated),
+                    Err(error) => Answer::StoreFailed(error),
+                },
+                Err(refusal) => Answer::Refused(refusal),
+            }
+        })
+        .unwrap_or_else(Answer::StoreFailed)
 }

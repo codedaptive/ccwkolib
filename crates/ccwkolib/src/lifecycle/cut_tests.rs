@@ -26,12 +26,20 @@ fn predecessor(joined: bool) -> WorkOrder {
 
 #[test]
 fn cut_refuses_missing_goal_or_done() {
-    for (goal, done) in [(None, Some("done")), (Some(""), Some("done")), (Some("  "), Some("done")),
-        (Some("goal"), None), (Some("goal"), Some("")), (Some("goal"), Some("  "))] {
+    for (id, goal, done, rule) in [
+        ("new", None, Some("done"), "missing-goal-or-done"),
+        ("new", Some(""), Some("done"), "missing-goal-or-done"),
+        ("new", Some("  "), Some("done"), "missing-goal-or-done"),
+        ("new", Some("goal"), None, "missing-goal-or-done"),
+        ("new", Some("goal"), Some(""), "missing-goal-or-done"),
+        ("new", Some("goal"), Some("  "), "missing-goal-or-done"),
+        ("a/b", Some("goal"), Some("done"), "bad-id"),
+    ] {
         let mut input = request();
+        input.id = id.into();
         input.goal = goal.map(str::to_string);
         input.done_when = done.map(str::to_string);
-        assert_eq!(cut(&[], input, report()).unwrap_err().rule, "missing-goal-or-done");
+        assert_eq!(cut(&[], input, report()).unwrap_err().rule, rule, "{id} {goal:?} {done:?}");
     }
 }
 

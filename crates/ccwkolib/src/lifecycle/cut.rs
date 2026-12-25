@@ -1,6 +1,6 @@
 use super::{
-    require_report, CutRequest, HistoryEntry, HistoryEvent, Partner, Priority, Refusal, Report,
-    State, Step, WorkOrder,
+    check_id, require_report, CutRequest, HistoryEntry, HistoryEvent, Partner, Priority, Refusal,
+    Report, State, Step, WorkOrder,
 };
 use crate::scope::{check_paths, clean_path};
 
@@ -10,6 +10,7 @@ pub fn cut(
     report: Report,
 ) -> Result<WorkOrder, Refusal> {
     require_report(&report)?;
+    check_id(&request.id)?;
     let goal = required_text(request.goal, "goal")?;
     let done_when = required_text(request.done_when, "done_when")?;
     if existing.iter().any(|order| order.id == request.id) {

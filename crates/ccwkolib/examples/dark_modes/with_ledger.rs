@@ -1,8 +1,4 @@
-#[path = "memory_store.rs"]
-mod memory_store;
-
-use ccwkolib::{ledger_cut, ledger_open, Answer, CutRequest, Report, Settings};
-use memory_store::MemoryStore;
+use ccwkolib::{ledger_cut, ledger_open, Answer, CutRequest, MemoryStore, Report, Settings};
 
 pub fn run(paths: &[String], settings: &Settings) -> Vec<String> {
     let mut lines: Vec<String> = paths.iter().map(|path| format!("checked {path}")).collect();

@@ -1,7 +1,4 @@
-mod support;
-
-use ccwkolib::{ledger_apply, ledger_cut, ledger_need, ledger_open, Answer, CutRequest, Ledger, Mode, Removal, Report, Settings, Step};
-use support::MemoryStore;
+use ccwkolib::{ledger_apply, ledger_cut, ledger_need, ledger_open, Answer, CutRequest, Ledger, MemoryStore, Mode, Removal, Report, Settings, Step, Store};
 
 fn request() -> CutRequest {
     CutRequest { id: "example-1".into(), group: "lib".into(), parent: None, attempt_of: None,
@@ -27,7 +24,8 @@ fn disabled_entry_points_touch_no_store() {
     match enabled {
         Ledger::Enabled(store) => {
             assert_eq!(store.writes, 1);
-            assert!(store.reads.get() >= 1);
+            let ids: Vec<String> = store.read_all().unwrap().into_iter().map(|order| order.id).collect();
+            assert_eq!(ids, vec!["example-1"]);
         },
         Ledger::Disabled => panic!("enabled ledger became disabled"),
     }

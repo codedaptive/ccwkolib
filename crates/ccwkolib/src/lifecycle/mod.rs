@@ -1,4 +1,5 @@
 mod apply;
+mod check_id;
 mod cut;
 mod cut_request;
 mod evidence_missing;
@@ -19,6 +20,8 @@ mod work_order;
 
 #[cfg(test)]
 mod apply_tests;
+#[cfg(test)]
+mod check_id_tests;
 #[cfg(test)]
 mod cut_tests;
 #[cfg(test)]
@@ -45,5 +48,6 @@ pub use step::Step;
 pub use test_outcome::TestOutcome;
 pub use work_order::WorkOrder;
 
+pub(crate) use check_id::check_id;
 pub(crate) use evidence_missing::evidence_missing;
 pub(crate) use require_report::require_report;
