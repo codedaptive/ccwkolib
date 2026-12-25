@@ -72,9 +72,8 @@ blank or absent one with `evidence-missing`. Test cases: `time_in_fixed_form_acc
 `fractional_or_offset_time_refused`, `blank_time_is_evidence_missing`, `impossible_date_refused` (2026-02-30,
 2026-04-31), `leap_day_only_in_leap_year` (2028-02-29 accepted, 2026-02-29 refused).
 
-The current report validator checks the fixed byte layout and numeric ranges for month, day, hour, minute and second,
-but does not check calendar validity: for example, it accepts `2026-02-30T12:00:00Z`. A blank time or actor is
-refused before the time-format check.
+The report validator checks calendar validity as well as the fixed byte layout and time ranges. A blank time or actor
+is refused before the time-format check.
 
 ## 4. Lifecycle
 
@@ -155,8 +154,8 @@ The Rust slice provides `cut`, `apply`, `record_failed_landing` and `open_failur
 refuses a successor whose predecessor is still open, so successors created through it cannot precede the predecessor's
 end. For successor clearing, `open_failures` compares each failure's time text lexicographically with the successor's
 first cut-entry time; equal text counts as cleared, and a successor with no cut entry clears nothing. The ledger wraps
-cut, transition and need operations over the caller's store; a refused operation does not write an updated record. Its
-current store interface and example stand-in do not yet provide the atomic-file implementation.
+cut, transition and need operations over the caller's store; a refused operation does not write an updated record.
+The library provides both in-memory and atomic-file implementations of the store interface.
 
 ## 5. Store contract
 
@@ -181,6 +180,16 @@ runs against both.
 4. A batch write that stops returns the records it completed together with the error. (Wuji
    `crates/wuji-types/src/recover_stopped.rs` at d0152587d, `RecoverStopped { closed, error }`)
 5. Concurrency: **OPEN** (§11).
+
+The Rust `Store` trait exposes `read_all`, `read`, `write`, `hold` and `write_batch`. `hold` runs a closure with
+mutable access to the store; ledger cut, apply and need hold it across their reads and writes. `FileStore` uses a
+`.lock` file for this hold; `MemoryStore` runs the closure directly. This does not settle the broader concurrency
+question. `write_batch` writes in order and, on the first error, returns `StoppedBatch` with the completed records
+and the error. Store errors have `Torn`, `Access` or `Io` kinds and a reason; an absent named record is `None`.
+
+`FileStore::open` creates the folder and lock file. Records are JSON files named `<id>.json`; writes use a temporary
+file in the same folder. The in-memory store exposes its records, an optional write fault and a successful-write
+counter for callers and tests. The isolated dark-modes example uses this library implementation.
 
 Test cases: `write_is_atomic`, `bad_id_refused`, `id_case_clash_refused`, `mismatched_id_file_reads_absent`, `write_onto_foreign_record_refused`,
 `torn_record_is_skipped`, `torn_named_record_raises`, `access_error_is_raised`,
