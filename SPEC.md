@@ -63,7 +63,10 @@ Dropped from the sources: Wuji `FolderRecord.base` and `kind` (Git and checkout)
 boolean (derived, §6), Dan's `v55_set`, `merge_parents`, `held` as a record key (Dan's queue policy), and the
 `.landed.json` / `.retired.json` file-name convention (state lives in `state`).
 
-Times are ISO 8601 UTC text.
+Every time is UTC text in exactly the form `YYYY-MM-DDTHH:MM:SSZ` (no fractional seconds, no offset), so text order
+is time order. A caller-reported time in any other form is refused with `bad-time`; a blank or absent one with
+`evidence-missing`. Test cases: `time_in_fixed_form_accepted`, `fractional_or_offset_time_refused`,
+`blank_time_is_evidence_missing`.
 
 ## 4. Lifecycle
 
@@ -95,7 +98,9 @@ Rules:
    - on an order that is not closed when the entry is recorded: a later `push_verified` or `withdraw` on the same
      order;
    - once the order is closed: the cut of a new work order whose `attempt_of` names it clears every failure still
-     open on it, whether that failure was recorded before or after the close.
+     open on it that was recorded at or before that successor's cut time (`failure.at <= successor cut at`), whether
+     before or after the close. A failure recorded after the successor's cut stays open until a later successor
+     clears it.
    Each clearing entry is judged at the moment it is recorded. A failure cleared by a push stays cleared when the order
    later closes. Any later entry that is not one of these leaves the failure open; "open" never means "the last history entry".
    A cleared failure stays in history.
@@ -105,7 +110,7 @@ Rules:
    - If `attempt_of` names an id the store does not hold, or a record in another group, the cut is refused with the
      rule named.
    - If `attempt_of` names an order that is neither closed nor withdrawn, the cut is refused (`attempt-still-open`).
-     So every successor is cut after its predecessor ends, and rule 4's successor clearing needs no time comparison.
+     So every successor is cut after its predecessor ends.
    - If the predecessor is in the same group and has a join in its history, the cut's partners default to the
      predecessor's partners, in order. Partners given in the cut replace that default.
    - If the predecessor never joined, nothing is read and the cut proceeds.
@@ -283,7 +288,7 @@ both confirm this is enough.
    Rule ids are stable kebab-case names: `transition-not-allowed`, `already-joined`, `record-exists`,
    `missing-goal-or-done`, `attempt-unknown`, `attempt-other-group`, `attempt-still-open`, `bad-path`, `no-paths`, `set-too-small`,
    `group-in-other-set`, `evidence-missing` (a required evidence field, time or actor is blank or absent),
-`store-not-named` (enabled with no store named). A new rule adds a new id and never renames one.
+`store-not-named` (enabled with no store named), `bad-time` (a reported time not in the §3 form). A new rule adds a new id and never renames one.
 2. **Bulk read.** One `list` call returns every open work order with its state, partners, last outcomes and gaps;
    `list --set <name>` returns that landing set whole, members with their records, and exits 4 if it was never
    named. Dan's patrol (Dan 1.x `squash_held.py`, `unanswered_requests.py`, `stalled_work_orders.py`,
