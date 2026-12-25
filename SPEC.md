@@ -135,10 +135,10 @@ Test cases, with their source:
 - `failed_clean_still_closes_with_evidence`
 
 The Rust slice provides `cut`, `apply`, `record_failed_landing` and `open_failures` over work-order values. The
-current `open_failures` implementation does not yet clear a failure recorded before close when a successor names the
-closed order, as rule 4 requires. The ledger wraps cut, transition and need operations over the caller's store; a
-refused operation does not write an updated record. Its current store interface and example stand-in do not yet provide
-the atomic-file implementation.
+current `open_failures` implementation treats any successor present at query time as clearing a closed order's
+failures, including a successor cut before the close; this timing mismatch is recorded for a fix. The ledger wraps cut,
+transition and need operations over the caller's store; a refused operation does not write an updated record. Its
+current store interface and example stand-in do not yet provide the atomic-file implementation.
 
 ## 5. Store contract
 
