@@ -80,8 +80,10 @@ Rules:
 1. A transition not in the table is refused, and the record is unchanged. A second `join` on a joined work order is
    refused at the record. This is the repeated-join fix.
 2. `close` follows `push_verified` immediately, never waits for integration, and is the only way to `closed`. A kept
-   folder still closes the work order; the history names what was kept. Nothing waits on a manual removal.
-   This is the delayed-removal fix.
+   folder still closes the work order; the history names what was kept. A failed completion clean also closes it,
+   with the clean's failure recorded as close evidence. Dan 2.x leaves such an order open
+   (`clean_failure_leaves_order_open_dan2x`), and that behaviour is not carried over. Nothing waits on a manual
+   removal. This is the delayed-removal fix.
 3. A fix after `closed` is a new work order.
 4. A failed landing reported by the caller is recorded as a priority-one event in history and returned by the
    open-failures query.
@@ -112,6 +114,7 @@ Test cases, with their source:
 - `recut_unjoined_predecessor_reads_nothing`
 - `recut_given_partners_win`
 - `failed_landing_is_priority_one`
+- `failed_clean_still_closes_with_evidence`
 
 ## 5. Store contract
 
@@ -120,9 +123,10 @@ runs against both.
 
 1. A write replaces the whole record atomically: a reader sees the old record or the new one.
    (Dan 1.x/2.x `records.py::save_record`)
-2. A read skips a record that vanished or is torn, and raises any other access error.
+2. A list of records skips a record that vanished or is torn, and raises any other access error. A read of one
+   named record that is torn raises; a named record that is absent is reported as not found.
    (Dan `records.py::open_records`; Dan 2.x folders: "Cleanup skips torn or vanished records and propagates access
-   errors")
+   errors"; `records_torn_single_read_is_raised_dan2x`)
 3. A failed transition leaves the prior record byte for byte. (Dan 2.x folders:
    `test_land_folders_wo_cut_folder.py::test_add_failure_restores_exact_prior_bytes`;
    `test_landing_interrupted_work.py::test_retirement_saves_before_removing_live_record`)
@@ -130,7 +134,7 @@ runs against both.
    `crates/wuji-types/src/recover_stopped.rs` at d0152587d, `RecoverStopped { closed, error }`)
 5. Concurrency: **OPEN** (§11).
 
-Test cases: `write_is_atomic`, `torn_record_is_skipped`, `access_error_is_raised`,
+Test cases: `write_is_atomic`, `torn_record_is_skipped`, `torn_named_record_raises`, `access_error_is_raised`,
 `failed_transition_keeps_prior_bytes`, `stopped_batch_returns_completed`.
 
 ## 6. Scope and gaps
@@ -139,8 +143,12 @@ Test cases: `write_is_atomic`, `torn_record_is_skipped`, `access_error_is_raised
    breaks refused; the whole tree (`.`) refused as a need; dot-names such as `.github` kept.
 2. Paths in one call are deduplicated after cleaning, first occurrence kept, order given kept. An empty call is
    refused. All refusals are reported, not only the first.
-3. A need entry records time, path and actor. It is appended even when the declared scope covers the path.
-4. Gaps are derived at read time: needed paths not in the declared paths, in need order. Nothing stores a gap flag.
+3. A need entry records time, path and actor. The log is append-only: an entry is appended even when the declared
+   scope covers the path, and again when the path was needed before. Wuji adds nothing for a path already needed
+   (`need_already_recorded_adds_nothing`); that is not carried over. Repeat needs are history, and §6 rule 4
+   deduplicates them on read.
+4. Gaps are derived at read time: needed paths not in the declared paths, each once at its first need, in need order.
+   Nothing stores a gap flag.
 5. The need log holds one entry per line. A blank line (empty or only whitespace) is skipped and not counted. Any
    other line reads as an entry only when it is a single JSON object with exactly the keys `time`, `path` and
    `actor`, each once, each a string. Anything else is counted as unreadable: bad or torn JSON, a non-object, a
@@ -160,7 +168,7 @@ replaces Wuji's two gap computations and its two ordering rules.
 Test cases (ported from the Wuji tests of the same files): `clean_path_as_is`, `trailing_slash_removed`,
 `line_break_refused`, `parent_component_refused`, `whole_tree_refused`, `dot_name_kept`,
 `dedupe_keeps_first_and_order`, `empty_call_refused`, `every_refusal_reported`, `gaps_exclude_declared`,
-`gaps_keep_need_order`, `need_on_declared_path_is_kept`, `need_line_round_trip`, `torn_need_line_counted`.
+`gaps_keep_need_order`, `need_on_declared_path_is_kept`, `repeat_need_is_appended`, `gaps_list_repeat_need_once`, `need_line_round_trip`, `torn_need_line_counted`.
 
 ## 7. Partners
 
@@ -185,7 +193,10 @@ A landing set is `{name, members: ordered [{group, work_order}], named_at, squas
 
 1. A set needs at least two members; a group is in one set at a time.
 2. Each member is released when its work order closes; the set ends at its last member's close; a released member
-   stays released. (SPEC v5.5 §17 step 8, ADR 0261, per Designer-Dan; not the older end-at-publication code.)
+   stays released. (SPEC v5.5 §17 step 8, ADR 0261, per Designer-Dan.) Two source behaviours are about to change and
+   are not carried over: the older end-at-publication code, and the manual set end that releases every member at
+   once (Dan 1.x and 2.x `set_command.py` `--end`, `sets.py::end_set`). A manual end in ccwkolib records the end and
+   releases only the members still open, leaving the ones already released as they are.
 3. Ending is repeatable; ending an absent set creates nothing; a replacement set under the same name is kept.
 
 Source: Dan 1.x 91d8e7e9b and Dan 2.x 70f2c0d94 `lib/dan/landing/folders/{sets,set_command,membership}.py`.
@@ -193,7 +204,8 @@ Source: Dan 1.x 91d8e7e9b and Dan 2.x 70f2c0d94 `lib/dan/landing/folders/{sets,s
 Test cases: `end_set_is_repeatable` (`test_land_folders_end_set.py::test_end_reports_each_release_and_is_repeatable`),
 `end_absent_set_creates_nothing` (`::test_end_without_set_file_does_not_create_one`), `replacement_set_kept`
 (`::test_end_keeps_replacement_with_same_name`), `member_released_at_close`, `set_ends_at_last_close`,
-`released_member_stays_released`, `group_in_one_set_only`, `set_needs_two_members`.
+`released_member_stays_released`, `group_in_one_set_only`, `set_needs_two_members`,
+`manual_end_releases_only_open_members`.
 
 ## 9. Queries
 
@@ -214,6 +226,21 @@ both confirm this is enough.
    `withdraw`) plus `need`, `set-name` and `set-end`. Each records a verified event the caller reports; none runs a
    version-control operation. A refused transition exits non-zero with `{"ok": false, "rule": ..., "reason": ...}`
    and the record is left unchanged.
+
+   Exit codes. These are ccwko's own; Dan's 1, 2, 3, 5 and 6 are not carried over, and 6 (folder kept) has no
+   counterpart because a kept folder still closes.
+
+   | Code | Meaning |
+   |---|---|
+   | 0 | Done; the answer has `"ok": true` |
+   | 2 | Usage: unknown command, bad or missing arguments |
+   | 3 | Refused by a rule; the record is unchanged and the answer names the `rule` |
+   | 4 | Not found: the named work order or set is not in the store |
+   | 5 | Store fault: a torn named record, or an access or write error; the answer names the error |
+
+   Rule ids are stable kebab-case names: `transition-not-allowed`, `already-joined`, `record-exists`,
+   `missing-goal-or-done`, `attempt-unknown`, `attempt-other-group`, `bad-path`, `no-paths`, `set-too-small`,
+   `group-in-other-set`. A new rule adds a new id and never renames one.
 2. **Bulk read.** One `list` call returns every open work order with its state, partners, last outcomes and gaps, or
    one landing set whole. Dan's patrol (Dan 1.x `squash_held.py`, `unanswered_requests.py`, `stalled_work_orders.py`,
    `review_waits.py`), the queue pass and the dirty-folder list at cut, at landing and at lead start each use one
