@@ -17,6 +17,10 @@ impl StoreUnderTest for MemoryHarness {
         &mut self.ledger
     }
 
+    fn plant_bytes(&mut self, id: &str, bytes: &[u8]) {
+        self.store().records.insert(id.into(), MemoryRecord::Bytes(bytes.to_vec()));
+    }
+
     fn plant_torn(&mut self, id: &str) {
         self.store().records.insert(id.into(), MemoryRecord::Bytes(b"{".to_vec()));
     }

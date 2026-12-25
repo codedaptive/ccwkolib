@@ -24,6 +24,10 @@ impl StoreUnderTest for FileHarness {
         &mut self.ledger
     }
 
+    fn plant_bytes(&mut self, id: &str, bytes: &[u8]) {
+        fs::write(self.folder.join(format!("{id}.json")), bytes).unwrap();
+    }
+
     fn plant_torn(&mut self, id: &str) {
         fs::write(self.folder.join(format!("{id}.json")), b"{").unwrap();
     }

@@ -2,8 +2,102 @@ mod store_contract_support;
 
 use std::io::Read;
 
-use ccwkolib::{ledger_apply, Answer, Report, Step, Store, StoreErrorKind};
+use ccwkolib::{ledger_apply, ledger_cut, ledger_need, Answer, CutRequest, Report, Step, Store, StoreErrorKind};
 use store_contract_support::{order, FileHarness, MemoryHarness, StoreUnderTest};
+
+fn request(id: &str) -> CutRequest {
+    CutRequest {
+        id: id.into(), group: "lib".into(), parent: None, attempt_of: None,
+        goal: Some("goal".into()), done_when: Some("done".into()), declared_paths: vec![],
+        partners: None, folder: None,
+    }
+}
+
+fn report() -> Report {
+    Report { at: "2026-12-25T00:00:00Z".into(), actor: "tester".into(), evidence: vec![] }
+}
+
+fn bad_id_refused<H: StoreUnderTest>() {
+    for id in [".hidden", "a/b", "", &"a".repeat(129), "é"] {
+        let mut harness = H::new();
+        let cut = ledger_cut(harness.ledger(), request(id), report());
+        let apply = ledger_apply(harness.ledger(), id, Step::Join { revision: "r1".into() }, report());
+        let need = ledger_need(harness.ledger(), id, &["src/x.rs".into()], report());
+        let read = harness.store().read(id);
+        let write = harness.store().write(&order(id));
+        let all = harness.store().read_all();
+        let residue = harness.residue();
+        assert!(
+            matches!(&cut, Answer::Refused(r) if r.rule == "bad-id")
+                && matches!(&apply, Answer::Refused(r) if r.rule == "bad-id")
+                && matches!(&need, Answer::Refused(r) if r.rule == "bad-id"),
+            "id {id:?}: cut={cut:?}, apply={apply:?}, need={need:?}"
+        );
+        assert_eq!(read.unwrap(), None, "id {id:?}");
+        let error = write.unwrap_err();
+        assert_eq!(error.kind, StoreErrorKind::Access, "id {id:?}");
+        assert!(error.reason.starts_with("bad-id"), "id {id:?}: {}", error.reason);
+        assert!(all.unwrap().is_empty(), "id {id:?}");
+        if let Some(entries) = residue {
+            assert_eq!(entries, vec![".lock"], "id {id:?}");
+        }
+    }
+
+    for id in [".hidden", &"a".repeat(129), "é"] {
+        let mut harness = H::new();
+        harness.store().write(&order("x")).unwrap();
+        let mut record: serde_json::Value = serde_json::from_slice(&harness.bytes("x").unwrap()).unwrap();
+        record["id"] = id.into();
+        harness.plant_bytes(id, &serde_json::to_vec(&record).unwrap());
+        assert_eq!(harness.store().read(id).unwrap(), None, "id {id:?}");
+    }
+
+    let mut harness = H::new();
+    harness.plant_unreadable("locked");
+    let cut = ledger_cut(harness.ledger(), request(".hidden"), report());
+    assert!(matches!(&cut, Answer::Refused(r) if r.rule == "bad-id"), "cut={cut:?}");
+    let apply = ledger_apply(harness.ledger(), ".hidden", Step::Join { revision: "r1".into() }, report());
+    assert!(matches!(&apply, Answer::Refused(r) if r.rule == "bad-id"), "apply={apply:?}");
+    let need = ledger_need(harness.ledger(), ".hidden", &["src/x.rs".into()], report());
+    assert!(matches!(&need, Answer::Refused(r) if r.rule == "bad-id"), "need={need:?}");
+}
+
+fn id_case_clash_refused<H: StoreUnderTest>() {
+    let mut harness = H::new();
+    assert!(matches!(ledger_cut(harness.ledger(), request("wo-1"), report()), Answer::Done(_)));
+    let before = harness.bytes("wo-1");
+    assert!(before.is_some());
+    let clash = ledger_cut(harness.ledger(), request("WO-1"), report());
+    assert!(matches!(&clash, Answer::Refused(r) if r.rule == "id-clash"), "{clash:?}");
+    let exact = ledger_cut(harness.ledger(), request("wo-1"), report());
+    assert!(matches!(&exact, Answer::Refused(r) if r.rule == "record-exists"), "{exact:?}");
+    assert_eq!(harness.bytes("wo-1"), before);
+    assert_eq!(harness.store().read_all().unwrap().len(), 1);
+    if let Some(entries) = harness.residue() {
+        assert_eq!(entries, vec![".lock", "wo-1.json"]);
+    }
+}
+
+fn mismatched_id_file_reads_absent<H: StoreUnderTest>() {
+    let mut harness = H::new();
+    let original = order("wo-1");
+    harness.store().write(&original).unwrap();
+    let bytes = harness.bytes("wo-1").unwrap();
+    harness.plant_bytes("wo-2", &bytes);
+    assert_eq!(harness.store().read("wo-2").unwrap(), None);
+    assert_eq!(harness.store().read("wo-1").unwrap(), Some(original));
+}
+
+fn foreign_record_is_not_overwritten<H: StoreUnderTest>() {
+    let mut harness = H::new();
+    harness.store().write(&order("wo-1")).unwrap();
+    harness.plant_bytes("wo-2", &harness.bytes("wo-1").unwrap());
+    let before = harness.bytes("wo-2").unwrap();
+    let error = harness.store().write(&order("wo-2")).unwrap_err();
+    assert_eq!(error.kind, StoreErrorKind::Access);
+    assert!(error.reason.starts_with("foreign-record"), "{}", error.reason);
+    assert_eq!(harness.bytes("wo-2"), Some(before));
+}
 
 fn write_is_atomic<H: StoreUnderTest>() {
     let mut harness = H::new();
@@ -81,6 +175,14 @@ macro_rules! contract {
         mod $module {
             use super::*;
 
+            #[test]
+            fn bad_id_refused() { super::bad_id_refused::<$harness>(); }
+            #[test]
+            fn id_case_clash_refused() { super::id_case_clash_refused::<$harness>(); }
+            #[test]
+            fn mismatched_id_file_reads_absent() { super::mismatched_id_file_reads_absent::<$harness>(); }
+            #[test]
+            fn foreign_record_is_not_overwritten() { super::foreign_record_is_not_overwritten::<$harness>(); }
             #[test]
             fn write_is_atomic() { super::write_is_atomic::<$harness>(); }
             #[test]

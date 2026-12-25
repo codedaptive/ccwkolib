@@ -5,6 +5,7 @@ pub trait StoreUnderTest: Sized {
 
     fn new() -> Self;
     fn ledger(&mut self) -> &mut Ledger<Self::Store>;
+    fn plant_bytes(&mut self, id: &str, bytes: &[u8]);
     fn plant_torn(&mut self, id: &str);
     fn plant_unreadable(&mut self, id: &str);
     fn break_writes(&mut self);

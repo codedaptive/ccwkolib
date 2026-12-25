@@ -13,10 +13,7 @@ pub fn cut(
     check_id(&request.id)?;
     let goal = required_text(request.goal, "goal")?;
     let done_when = required_text(request.done_when, "done_when")?;
-    if existing.iter().any(|order| order.id == request.id) {
-        let reason = format!("work order {:?} already exists", request.id);
-        return Err(refusal("record-exists", reason));
-    }
+    require_unused_id(existing, &request.id)?;
     let inherited = match &request.attempt_of {
         Some(id) => predecessor_partners(existing, id, &request.group)?,
         None => Vec::new(),
@@ -48,6 +45,20 @@ pub fn cut(
 fn required_text(text: Option<String>, field: &str) -> Result<String, Refusal> {
     text.filter(|text| !text.trim().is_empty())
         .ok_or_else(|| refusal("missing-goal-or-done", format!("{field} is missing or blank")))
+}
+
+fn require_unused_id(existing: &[WorkOrder], id: &str) -> Result<(), Refusal> {
+    if existing.iter().any(|order| order.id == id) {
+        let reason = format!("work order {id:?} already exists");
+        return Err(refusal("record-exists", reason));
+    }
+    match existing.iter().find(|order| order.id.eq_ignore_ascii_case(id)) {
+        Some(order) => {
+            let reason = format!("id {id:?} differs only in case from work order {:?}", order.id);
+            Err(refusal("id-clash", reason))
+        }
+        None => Ok(()),
+    }
 }
 
 fn predecessor_partners(

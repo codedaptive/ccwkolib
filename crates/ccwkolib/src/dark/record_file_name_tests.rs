@@ -5,7 +5,7 @@ use super::StoreErrorKind;
 fn names_a_record_file_or_refuses_the_id() {
     let cases = [
         ("wo-1", Some("wo-1.json")),
-        (".hidden", Some(".hidden.json")),
+        (".hidden", None),
         ("", None),
         ("a/b", None),
         ("a\\b", None),
@@ -13,7 +13,7 @@ fn names_a_record_file_or_refuses_the_id() {
         ("a\nb", None),
         ("a\rb", None),
         ("..", None),
-        ("a..b", None),
+        ("a..b", Some("a..b.json")),
     ];
     for (id, expected) in cases {
         match (record_file_name(id), expected) {

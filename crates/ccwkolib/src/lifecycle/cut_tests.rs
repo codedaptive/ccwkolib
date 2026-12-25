@@ -33,7 +33,6 @@ fn cut_refuses_missing_goal_or_done() {
         ("new", Some("goal"), None, "missing-goal-or-done"),
         ("new", Some("goal"), Some(""), "missing-goal-or-done"),
         ("new", Some("goal"), Some("  "), "missing-goal-or-done"),
-        ("a/b", Some("goal"), Some("done"), "bad-id"),
     ] {
         let mut input = request();
         input.id = id.into();
@@ -41,6 +40,38 @@ fn cut_refuses_missing_goal_or_done() {
         input.done_when = done.map(str::to_string);
         assert_eq!(cut(&[], input, report()).unwrap_err().rule, rule, "{id} {goal:?} {done:?}");
     }
+}
+
+#[test]
+fn bad_id_refused() {
+    for (id, rule) in [
+        ("a".repeat(129), Some("bad-id")),
+        (".hidden".into(), Some("bad-id")),
+        ("é".into(), Some("bad-id")),
+        ("a/b".into(), Some("bad-id")),
+        ("a".repeat(128), None),
+        ("a..b".into(), None),
+    ] {
+        let mut input = request();
+        input.id = id.clone();
+        assert_eq!(cut(&[], input, report()).err().map(|refusal| refusal.rule), rule.map(str::to_string), "id {id:?}");
+    }
+}
+
+#[test]
+fn id_case_clash_refused() {
+    let existing = vec![predecessor(true)];
+    for (id, rule) in [("PRIOR", "id-clash"), ("Prior", "id-clash"), ("prior", "record-exists")] {
+        let mut input = request();
+        input.id = id.into();
+        assert_eq!(cut(&existing, input, report()).unwrap_err().rule, rule, "id {id:?}");
+    }
+    let mut variant = predecessor(true);
+    variant.id = "PRIOR".into();
+    let both = vec![variant, predecessor(true)];
+    let mut input = request();
+    input.id = "prior".into();
+    assert_eq!(cut(&both, input, report()).unwrap_err().rule, "record-exists");
 }
 
 #[test]

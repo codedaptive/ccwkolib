@@ -1,5 +1,5 @@
 use super::{Answer, Ledger, Store};
-use crate::lifecycle::{apply, Report, Step, WorkOrder};
+use crate::lifecycle::{apply, check_id, Report, Step, WorkOrder};
 
 pub fn ledger_apply<S: Store>(
     ledger: &mut Ledger<S>,
@@ -10,6 +10,9 @@ pub fn ledger_apply<S: Store>(
     let Ledger::Enabled(store) = ledger else {
         return Answer::Disabled;
     };
+    if let Err(refusal) = check_id(id) {
+        return Answer::Refused(refusal);
+    }
     store
         .hold(|store| {
             let order = match store.read(id) {

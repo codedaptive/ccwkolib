@@ -1,5 +1,5 @@
 use super::{Answer, Ledger, Store};
-use crate::lifecycle::{cut, CutRequest, Report, WorkOrder};
+use crate::lifecycle::{check_id, cut, CutRequest, Report, WorkOrder};
 
 pub fn ledger_cut<S: Store>(
     ledger: &mut Ledger<S>,
@@ -9,6 +9,9 @@ pub fn ledger_cut<S: Store>(
     let Ledger::Enabled(store) = ledger else {
         return Answer::Disabled;
     };
+    if let Err(refusal) = check_id(&request.id) {
+        return Answer::Refused(refusal);
+    }
     store
         .hold(|store| {
             let existing = match store.read_all() {

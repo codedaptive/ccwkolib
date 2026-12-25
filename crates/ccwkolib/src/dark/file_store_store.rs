@@ -48,7 +48,7 @@ impl Store for FileStore {
 
     fn write(&mut self, order: &WorkOrder) -> Result<(), StoreError> {
         let name = record_file_name(&order.id)?;
-        refuse_id_clash(&self.folder.join(&name), &order.id)?;
+        refuse_foreign_record(&self.folder, &name, &order.id)?;
         let number = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
         let temp = self
             .folder
@@ -72,14 +72,14 @@ impl Store for FileStore {
     }
 }
 
-fn refuse_id_clash(path: &Path, id: &str) -> Result<(), StoreError> {
-    let saved = fs::read(path)
+fn refuse_foreign_record(folder: &Path, name: &str, id: &str) -> Result<(), StoreError> {
+    let saved = fs::read(folder.join(name))
         .ok()
         .and_then(|bytes| decode_record(&bytes).ok());
     match saved {
         Some(other) if other.id != id => Err(StoreError {
             kind: StoreErrorKind::Access,
-            reason: format!("id-clash: {id} and {} share one file name", other.id),
+            reason: format!("foreign-record: {name} holds {}, not {id}", other.id),
         }),
         _ => Ok(()),
     }
