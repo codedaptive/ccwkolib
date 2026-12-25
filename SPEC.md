@@ -35,7 +35,9 @@ them against a repository.
    returns "disabled" without side effects.
 3. **Enabled.** Only by explicit configuration naming the store.
 
-One isolated example demonstrates all three. It changes no other tool.
+One isolated example demonstrates all three. It changes no other tool. The Rust `examples/dark_modes` example uses
+an in-memory stand-in; the off mode does not call the store connector. `ledger_open` requires a nonblank store name
+when enabled, and `ledger_cut`, `ledger_apply` and `ledger_need` return disabled without store access when off.
 
 Test cases: `disabled_entry_points_touch_no_store`, `disabled_needs_no_configuration`,
 `enabled_requires_explicit_store`, `example_compiled_out_off_and_on`.
@@ -124,6 +126,10 @@ Test cases, with their source:
 - `failure_stays_open_after_other_entries`
 - `failed_clean_still_closes_with_evidence`
 
+The Rust slice provides `cut`, `apply`, `record_failed_landing` and `open_failures` over work-order values. The
+ledger wraps cut, transition and need operations over the caller's store; a refused operation does not write an updated
+record. Its current store interface and example stand-in do not yet provide the atomic-file implementation.
+
 ## 5. Store contract
 
 One interface; implementations behind it: an atomic-file store and an in-memory stand-in. One contract test suite
@@ -163,8 +169,8 @@ Test cases: `write_is_atomic`, `torn_record_is_skipped`, `torn_named_record_rais
    missing, repeated or extra key, a non-string value, or trailing text after the object. The lines after it are
    still read. (Wuji f881eadc5 `parse_need_log.rs` applies the same exact-keys rule to its six-key record.)
 
-The current Rust scope slice provides path cleaning and checking, need-entry encoding and need-log parsing. It does
-not yet append needs or derive gaps. `clean_path` accepts `.` for declared scope; `need_path` refuses the whole tree.
+The current Rust scope slice provides path cleaning and checking, need-entry encoding and need-log parsing, need
+appending and gap derivation. `clean_path` accepts `.` for declared scope; `need_path` refuses the whole tree.
 `check_paths` returns distinct refusals by input path in first-seen order if any path is refused. The need-line encoder
 writes the string fields `time`, `path` and `actor` as JSON, without a terminating newline. The parser retains valid
 entries in order; a final valid line need not end in a newline.
