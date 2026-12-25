@@ -184,15 +184,17 @@ runs against both.
    `crates/wuji-types/src/recover_stopped.rs` at d0152587d, `RecoverStopped { closed, error }`)
 5. Concurrency: **OPEN** (§11).
 
-The Rust `Store` trait exposes `read_all`, `read`, `write`, `read_sets`, `read_set`, `write_set`, `hold` and
-`write_batch`. `hold` runs a closure with
+The Rust `Store` trait exposes `exists`, `create_if_missing`, `read_all`, `read`, `write`, `read_sets`, `read_set`,
+`write_set`, `hold` and `write_batch`. `hold` runs a closure with
 mutable access to the store; ledger cut, apply and need hold it across their reads and writes. `FileStore` uses a
 `.lock` file for this hold; `MemoryStore` runs the closure directly. This does not settle the broader concurrency
 question. `write_batch` writes in order and, on the first error, returns `StoppedBatch` with the completed records
 and the error. Store errors have `Torn`, `Access` or `Io` kinds and a reason; an absent named record is `None`.
 
-`FileStore::open` requires an existing folder and returns an `Access` error if it is absent; it creates nothing.
-`FileStore::create` permits a missing folder, which is created with the lock file when a write or hold needs it.
+`FileStore::open` creates nothing and accepts a missing folder; reads of a missing store fail. The ledger cut checks
+the cut against the existing records (or an empty store if missing), calls `create_if_missing` after the check succeeds,
+and checks again under the store hold before writing. The file implementation creates the folder and lock as needed;
+the in-memory implementation reports the store present and its creation call does nothing.
 Order records are JSON files named `<id>.json`; set records are in `sets/<name>.json`, separate from orders. Writes
 use a temporary file in the same folder. The in-memory store keeps sets separately from orders and exposes its records,
 an optional write fault and a successful-write counter for callers and tests. The isolated dark-modes example uses this library implementation.
@@ -314,10 +316,11 @@ Both Dans call `ccwko` the way they call `ccwuji` today (Dan 1.x `lib/dan/adapte
 `:34-64`): argv with `--json`, one JSON answer on stdout, a stable exit code. Dan 1.x Orc #54506 and Dan 2.x #9438
 both confirm this is enough.
 
-The initial `ccwko` implementation accepts `--store <folder>` and `--json`; it emits JSON even without `--json`.
-It implements `cut`, `join`, `zone-test-pass`, `push-verified`, `close`, `withdraw`, `need`, `fail-landing`, `show`,
-`list` and `failures`. The set commands, `list --set` and the join set argument are not yet exposed by this command.
-The library provides the read, list and failure ledger calls that the command maps.
+`ccwko` accepts `--store <folder>` and `--json`; it emits JSON even without `--json`. It implements `cut`, `join`,
+`zone-test-pass`, `push-verified`, `close`, `withdraw`, `need`, `fail-landing`, `show`, `list`, `failures`, `set-name`
+and `set-end`. `set-name` takes repeated `--member <group>/<work_order>` arguments and `--at`; `set-end` takes `--at`.
+`list --set <name>` reads a set with its members' records, and `join --set <name>` names the set for the join.
+The library provides the read, list, set-member and failure ledger calls that the command maps.
 
 1. **Transitions.** One command per transition in §4 (`cut`, `join`, `zone-test-pass`, `push-verified`, `close`,
    `withdraw`) plus `need`, `set-name`, `set-end` and `fail-landing <id>` (time, actor and evidence of a failed
