@@ -1,4 +1,5 @@
 mod apply;
+mod check_cut_request;
 mod check_id;
 mod check_time;
 mod cut;
@@ -6,7 +7,10 @@ mod cut_request;
 mod evidence_missing;
 mod history_entry;
 mod history_event;
+mod last_outcomes;
 mod open_failures;
+mod open_order;
+mod open_orders;
 mod partner;
 mod priority;
 mod record_failed_landing;
@@ -22,15 +26,19 @@ mod work_order;
 #[cfg(test)]
 mod apply_tests;
 #[cfg(test)]
+mod check_cut_request_tests;
+#[cfg(test)]
 mod check_id_tests;
 #[cfg(test)]
 mod check_time_tests;
 #[cfg(test)]
-mod cut_tests;
+pub(crate) mod cut_tests;
 #[cfg(test)]
 mod evidence_missing_tests;
 #[cfg(test)]
 mod open_failures_tests;
+#[cfg(test)]
+mod open_orders_tests;
 #[cfg(test)]
 mod require_report_tests;
 
@@ -39,7 +47,10 @@ pub use cut::cut;
 pub use cut_request::CutRequest;
 pub use history_entry::HistoryEntry;
 pub use history_event::HistoryEvent;
+pub use last_outcomes::LastOutcomes;
 pub use open_failures::open_failures;
+pub use open_order::OpenOrder;
+pub use open_orders::open_orders;
 pub use partner::Partner;
 pub use priority::Priority;
 pub use record_failed_landing::record_failed_landing;
@@ -51,6 +62,7 @@ pub use step::Step;
 pub use test_outcome::TestOutcome;
 pub use work_order::WorkOrder;
 
+pub(crate) use check_cut_request::check_cut_request;
 pub(crate) use check_id::check_id;
 pub(crate) use check_time::check_time;
 pub(crate) use evidence_missing::evidence_missing;

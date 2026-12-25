@@ -2,20 +2,31 @@ use super::decode_record::decode_record;
 use super::decode_set::decode_set;
 use super::encode_record::encode_record;
 use super::encode_set::encode_set;
+use super::file_store::Creation;
 use super::io_store_error::io_store_error;
 use super::read_record::read_record;
 use super::read_records::read_records;
 use super::record_file_name::record_file_name;
 use super::write_record::write_record;
-use super::{FileStore, Store, StoreError};
+use super::{FileStore, Store, StoreError, StoreErrorKind};
 use crate::lifecycle::WorkOrder;
 use crate::sets::LandingSet;
-use std::fs::{self, OpenOptions};
+use std::fs::{self, File, OpenOptions};
+use std::io::ErrorKind;
+use std::path::Path;
 
 const SETS: &str = "sets";
 
 impl Store for FileStore {
     fn read_all(&self) -> Result<Vec<WorkOrder>, StoreError> {
+        if self.creation == Creation::IfMissing
+            && !self
+                .folder
+                .try_exists()
+                .map_err(|error| io_store_error(&error, false))?
+        {
+            return Ok(Vec::new());
+        }
         read_records(&self.folder, decode_record)
     }
 
@@ -24,6 +35,9 @@ impl Store for FileStore {
     }
 
     fn write(&mut self, order: &WorkOrder) -> Result<(), StoreError> {
+        if self.creation == Creation::IfMissing {
+            ensure_store(&self.folder)?;
+        }
         let saved = read_record(&self.folder, &order.id, decode_record);
         write_record(
             &self.folder,
@@ -52,6 +66,9 @@ impl Store for FileStore {
 
     fn write_set(&mut self, set: &LandingSet) -> Result<(), StoreError> {
         record_file_name(&set.name)?;
+        if self.creation == Creation::IfMissing {
+            ensure_store(&self.folder)?;
+        }
         let folder = self.folder.join(SETS);
         fs::create_dir_all(&folder).map_err(|error| io_store_error(&error, true))?;
         let saved = read_record(&folder, &set.name, decode_set);
@@ -64,14 +81,38 @@ impl Store for FileStore {
     }
 
     fn hold<T>(&mut self, work: impl FnOnce(&mut Self) -> T) -> Result<T, StoreError> {
-        let lock = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open(self.folder.join(".lock"))
-            .and_then(|file| file.lock().map(|()| file))
-            .map_err(|error| io_store_error(&error, false))?;
+        let lock = match self.creation {
+            Creation::IfMissing => ensure_store(&self.folder)?,
+            Creation::ExistingOnly => OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(self.folder.join(".lock"))
+                .map_err(|error| match error.kind() {
+                    ErrorKind::NotFound => StoreError {
+                        kind: StoreErrorKind::Access,
+                        reason: format!(
+                            "store {} is not a store: it has no .lock",
+                            self.folder.display()
+                        ),
+                    },
+                    _ => io_store_error(&error, false),
+                })?,
+        };
+        lock.lock().map_err(|error| io_store_error(&error, false))?;
         let result = work(self);
         let _ = lock.unlock();
         Ok(result)
     }
+}
+
+fn ensure_store(folder: &Path) -> Result<File, StoreError> {
+    fs::create_dir_all(folder)
+        .and_then(|()| {
+            OpenOptions::new()
+                .create(true)
+                .write(true)
+                .truncate(false)
+                .open(folder.join(".lock"))
+        })
+        .map_err(|error| io_store_error(&error, true))
 }

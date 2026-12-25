@@ -1,10 +1,10 @@
 use super::{cut, CutRequest, HistoryEntry, HistoryEvent, Partner, Priority, Report, State, Step, WorkOrder};
 
-fn report() -> Report {
+pub(crate) fn report() -> Report {
     Report { at: "2026-12-25T00:00:00Z".into(), actor: "actor".into(), evidence: vec!["proof".into()] }
 }
 
-fn request() -> CutRequest {
+pub(crate) fn request() -> CutRequest {
     CutRequest { id: "new".into(), group: "lib".into(), parent: None, attempt_of: None,
         goal: Some("goal".into()), done_when: Some("done".into()), declared_paths: vec![],
         partners: None, folder: None }
@@ -25,28 +25,9 @@ fn predecessor(joined: bool) -> WorkOrder {
 }
 
 #[test]
-fn cut_refuses_missing_goal_or_done() {
-    for (id, goal, done, rule) in [
-        ("new", None, Some("done"), "missing-goal-or-done"),
-        ("new", Some(""), Some("done"), "missing-goal-or-done"),
-        ("new", Some("  "), Some("done"), "missing-goal-or-done"),
-        ("new", Some("goal"), None, "missing-goal-or-done"),
-        ("new", Some("goal"), Some(""), "missing-goal-or-done"),
-        ("new", Some("goal"), Some("  "), "missing-goal-or-done"),
-    ] {
-        let mut input = request();
-        input.id = id.into();
-        input.goal = goal.map(str::to_string);
-        input.done_when = done.map(str::to_string);
-        assert_eq!(cut(&[], input, report()).unwrap_err().rule, rule, "{id} {goal:?} {done:?}");
-    }
-}
-
-#[test]
 fn bad_id_refused() {
     for (id, rule) in [
         ("a".repeat(129), Some("bad-id")),
-        (".hidden".into(), Some("bad-id")),
         ("é".into(), Some("bad-id")),
         ("a/b".into(), Some("bad-id")),
         ("a".repeat(128), None),

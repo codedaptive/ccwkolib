@@ -16,6 +16,7 @@ pub fn is_store_case(case: &Value) -> bool {
         "cut_recut_cannot_move_group_folder_present_dan2x" |
         "cut_recut_cannot_replace_record_folder_present_dan2x" |
         "cut_recut_refuses_partial_prior_dan2x" |
+        "open_list_excludes_closed_dan2x" |
         "records_access_error_is_raised_dan2x" |
         "records_join_keeps_record_in_place_dan2x" |
         "records_join_with_sync_warning_keeps_record_in_place_dan2x" |

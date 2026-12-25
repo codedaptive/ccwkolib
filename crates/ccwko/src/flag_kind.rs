@@ -1,0 +1,34 @@
+use crate::command::Command;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FlagKind {
+    Bare,
+    Single,
+    Repeated,
+}
+
+impl FlagKind {
+    pub(crate) fn of(command: Command, flag: &str) -> Option<FlagKind> {
+        match (command, flag) {
+            (_, "--json") | (Command::Close, "--removed") => Some(FlagKind::Bare),
+            (_, "--store") => Some(FlagKind::Single),
+            (Command::Show | Command::List | Command::Failures, _) => None,
+            (_, "--at" | "--actor")
+            | (
+                Command::Cut,
+                "--group" | "--goal" | "--done-when" | "--parent" | "--attempt-of" | "--folder",
+            )
+            | (Command::Join | Command::ZoneTestPass, "--revision")
+            | (Command::ZoneTestPass, "--outcome")
+            | (Command::PushVerified, "--pushed" | "--remote")
+            | (Command::Close, "--clean-failed")
+            | (Command::Withdraw, "--reason")
+            | (Command::FailLanding, "--detail") => Some(FlagKind::Single),
+            (_, "--evidence")
+            | (Command::Cut | Command::Need, "--path")
+            | (Command::Cut, "--partner")
+            | (Command::Close, "--kept") => Some(FlagKind::Repeated),
+            _ => None,
+        }
+    }
+}

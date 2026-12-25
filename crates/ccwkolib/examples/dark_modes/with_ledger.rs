@@ -2,12 +2,17 @@ use ccwkolib::{ledger_cut, ledger_open, Answer, CutRequest, MemoryStore, Report,
 
 pub fn run(paths: &[String], settings: &Settings) -> Vec<String> {
     let mut lines: Vec<String> = paths.iter().map(|path| format!("checked {path}")).collect();
-    let mut ledger = match ledger_open(settings, |_| MemoryStore::default()) {
-        Ok(ledger) => ledger,
-        Err(refusal) => {
+    let mut ledger = match ledger_open(settings, |_| Ok(MemoryStore::default())) {
+        Answer::Done(ledger) => ledger,
+        Answer::Refused(refusal) => {
             lines.push(format!("ledger refused: {}", refusal.rule));
             return lines;
         }
+        Answer::StoreFailed(error) => {
+            lines.push(format!("ledger store failed: {}", error.reason));
+            return lines;
+        }
+        Answer::Disabled | Answer::NotFound => return lines,
     };
     let request = CutRequest {
         id: "example-1".to_string(),

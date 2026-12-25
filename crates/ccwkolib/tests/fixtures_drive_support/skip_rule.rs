@@ -6,7 +6,7 @@ fn operation(case: &Value) -> &str { case["input"]["operation"].as_str().unwrap(
 type Rule = (Option<&'static str>, fn(&Value) -> bool);
 
 pub fn skip_rule(case: &Value) -> Option<&'static str> {
-    let rules: [Rule; 13] = [
+    let rules: [Rule; 12] = [
         (Some("owner: wuji"), |c| c["owner"] == "wuji"),
         (Some("pre_change"), |c| c["pre_change"] == true),
         (Some("disagreement rejected by spec"), |c| matches!(name(c),
@@ -24,7 +24,6 @@ pub fn skip_rule(case: &Value) -> Option<&'static str> {
             "stopped_batch_cause_is_reachable" | "stopped_batch_message_is_error_message")),
         (Some("unimplemented: partners (SPEC section 7)"), |c| area(c) == "partners" || operation(c) == "partner_side"),
         (Some("concurrency is OPEN (SPEC section 11)"), |c| name(c) == "records_write_is_atomic_two_writers_dan2x"),
-        (Some("unimplemented: open work-order list (SPEC section 9a)"), |c| name(c) == "open_list_excludes_closed_dan2x"),
         (Some("Dan's separate open and closed files (SPEC section 3)"), |c| matches!(name(c),
             "retire_open_record_replaces_earlier_closed_dan1x" | "retire_open_record_replaces_earlier_closed_dan2x" |
             "retire_open_record_vanishes_after_save_dan1x" | "retire_open_record_vanishes_after_save_dan2x")),

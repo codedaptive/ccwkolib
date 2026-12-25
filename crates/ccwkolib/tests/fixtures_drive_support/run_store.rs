@@ -1,9 +1,9 @@
 use super::{assert_record, lifecycle_record, run_file_store, scope_record, strings, text};
 use ccwkolib::{
-    ledger_apply, ledger_cut, Answer, CutRequest, Ledger, MemoryRecord, MemoryStore, Removal,
-    Report, State, Step, Store, StoreErrorKind, WorkOrder,
+    ledger_apply, ledger_cut, ledger_list, Answer, CutRequest, Ledger, MemoryRecord, MemoryStore,
+    Removal, Report, State, Step, Store, StoreErrorKind, WorkOrder,
 };
-use serde_json::Value;
+use serde_json::{json, Value};
 
 pub fn run_store(case: &Value) {
     let input = &case["input"];
@@ -18,11 +18,12 @@ pub fn run_store(case: &Value) {
         evidence: input["join_outcome"]["warning"].as_str().map(String::from).into_iter().collect(),
     };
     if input.get("store_failure").is_some() || input.get("closed_record_bytes").is_some() ||
-        input.get("content").is_some() || matches!(input["operation"].as_str(), Some("write_record" | "list")) {
+        input.get("content").is_some() || input["operation"] == "write_record" || lists_file_content(input) {
         return run_file_store(input, expected, report);
     }
     let mut store = MemoryStore::default();
     match input["operation"].as_str().unwrap() {
+        "list" => list_case(input, expected),
         "cut" => cut_case(input, expected, report),
         "join" | "close" => transition(input, expected, report),
         "read_record" => {
@@ -37,6 +38,24 @@ pub fn run_store(case: &Value) {
         },
         other => panic!("unknown memory operation: {other}"),
     }
+}
+
+fn lists_file_content(input: &Value) -> bool {
+    input["operation"] == "list" &&
+        input["store"].as_array().unwrap().iter().any(|item| item.get("content").is_some())
+}
+
+fn list_case(input: &Value, expected: &Value) {
+    let mut store = MemoryStore::default();
+    for item in input["store"].as_array().unwrap() {
+        let mut order = scope_record(item);
+        if item["state"] == "closed" { order.state = State::Closed; }
+        store.write(&order).unwrap();
+    }
+    let answer = ledger_list(&Ledger::Enabled(store));
+    let Answer::Done(listed) = answer else { panic!("expected a list, got {answer:?}") };
+    let ids: Vec<Value> = listed.iter().map(|open| json!({"id": open.order.id})).collect();
+    assert_eq!(Value::Array(ids), expected["result"]);
 }
 
 fn cut_over_torn_record(input: &Value, expected: &Value, report: Report) {

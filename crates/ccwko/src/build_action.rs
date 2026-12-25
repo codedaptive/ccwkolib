@@ -1,0 +1,83 @@
+use crate::command::Command;
+use crate::parse_partner::parse_partner;
+use crate::parse_removal::parse_removal;
+use crate::{usage_reply, Action, Reply};
+use ccwkolib::{CutRequest, Report, TestOutcome};
+use std::collections::BTreeMap;
+
+type Flags = BTreeMap<String, Vec<String>>;
+
+pub(crate) fn build_action(
+    command: Command,
+    id: String,
+    flags: &mut Flags,
+) -> Result<Action, Reply> {
+    let report = Report {
+        at: text(flags, "--at"),
+        actor: text(flags, "--actor"),
+        evidence: all(flags, "--evidence"),
+    };
+    Ok(match command {
+        Command::Cut => Action::Cut { request: cut_request(id, flags)?, report },
+        Command::Join => Action::Join { id, revision: text(flags, "--revision"), report },
+        Command::ZoneTestPass => Action::ZoneTestPass {
+            id,
+            revision: text(flags, "--revision"),
+            outcome: outcome(flags)?,
+            report,
+        },
+        Command::PushVerified => Action::PushVerified {
+            id,
+            pushed: text(flags, "--pushed"),
+            remote: text(flags, "--remote"),
+            report,
+        },
+        Command::Close => Action::Close { id, removal: parse_removal(flags)?, report },
+        Command::Withdraw => Action::Withdraw { id, reason: text(flags, "--reason"), report },
+        Command::Need => Action::Need { id, paths: all(flags, "--path"), report },
+        Command::FailLanding => Action::FailLanding { id, detail: text(flags, "--detail"), report },
+        Command::Show => Action::Show { id },
+        Command::List => Action::List,
+        Command::Failures => Action::Failures,
+    })
+}
+
+fn cut_request(id: String, flags: &mut Flags) -> Result<CutRequest, Reply> {
+    let partners = flags
+        .remove("--partner")
+        .map(|texts| texts.iter().map(|text| parse_partner(text)).collect())
+        .transpose()?;
+    Ok(CutRequest {
+        id,
+        group: text(flags, "--group"),
+        parent: single(flags, "--parent"),
+        attempt_of: single(flags, "--attempt-of"),
+        goal: single(flags, "--goal"),
+        done_when: single(flags, "--done-when"),
+        declared_paths: all(flags, "--path"),
+        partners,
+        folder: single(flags, "--folder"),
+    })
+}
+
+fn outcome(flags: &mut Flags) -> Result<TestOutcome, Reply> {
+    match single(flags, "--outcome").as_deref() {
+        None | Some("passed") => Ok(TestOutcome::Passed),
+        Some("failed") => Ok(TestOutcome::Failed),
+        Some(other) => Err(usage_reply(&format!(
+            "--outcome is passed or failed, not {other}"
+        ))),
+    }
+}
+
+fn single(flags: &mut Flags, name: &str) -> Option<String> {
+    flags.remove(name)?.pop()
+}
+
+fn text(flags: &mut Flags, name: &str) -> String {
+    single(flags, name).unwrap_or_default()
+}
+
+fn all(flags: &mut Flags, name: &str) -> Vec<String> {
+    flags.remove(name).unwrap_or_default()
+}

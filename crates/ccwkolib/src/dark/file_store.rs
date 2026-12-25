@@ -1,25 +1,37 @@
-use super::io_store_error::io_store_error;
-use super::StoreError;
-use std::fs::{self, OpenOptions};
+use super::{StoreError, StoreErrorKind};
+use std::fs;
+use std::io::ErrorKind;
 use std::path::PathBuf;
+
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Creation {
+    ExistingOnly,
+    IfMissing,
+}
 
 #[derive(Debug)]
 pub struct FileStore {
     pub(super) folder: PathBuf,
+    pub(super) creation: Creation,
 }
 
 impl FileStore {
     pub fn open(folder: impl Into<PathBuf>) -> Result<FileStore, StoreError> {
         let folder = folder.into();
-        fs::create_dir_all(&folder)
-            .and_then(|()| {
-                OpenOptions::new()
-                    .create(true)
-                    .write(true)
-                    .truncate(false)
-                    .open(folder.join(".lock"))
-            })
-            .map_err(|error| io_store_error(&error, true))?;
-        Ok(FileStore { folder })
+        let problem = match fs::metadata(&folder) {
+            Ok(found) if found.is_dir() => {
+                return Ok(FileStore {
+                    folder,
+                    creation: Creation::ExistingOnly,
+                });
+            }
+            Ok(_) => "is not a folder".to_string(),
+            Err(error) if error.kind() == ErrorKind::NotFound => "does not exist".to_string(),
+            Err(error) => format!("cannot be read: {error}"),
+        };
+        Err(StoreError {
+            kind: StoreErrorKind::Access,
+            reason: format!("store {} {problem}", folder.display()),
+        })
     }
 }

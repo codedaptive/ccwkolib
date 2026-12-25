@@ -3,7 +3,7 @@ use crate::lifecycle::{Partner, State, WorkOrder};
 use crate::scope::NeedEntry;
 use serde_json::{json, Value};
 
-pub(crate) fn record_value(order: &WorkOrder) -> Value {
+pub fn record_value(order: &WorkOrder) -> Value {
     json!({
         "id": order.id,
         "group": order.group,

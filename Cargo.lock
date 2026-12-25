@@ -3,6 +3,14 @@
 version = 4
 
 [[package]]
+name = "ccwko"
+version = "0.1.0"
+dependencies = [
+ "ccwkolib",
+ "serde_json",
+]
+
+[[package]]
 name = "ccwkolib"
 version = "0.1.0"
 dependencies = [

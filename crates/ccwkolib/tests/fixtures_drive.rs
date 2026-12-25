@@ -37,8 +37,8 @@ fn fixtures_match_the_library() {
         }
     }
     eprintln!("fixtures run: {ran}, skipped: {skipped}");
-    if ran != 83 { mismatches.push(format!("run count: expected 83, got {ran}")); }
-    if skipped != 80 { mismatches.push(format!("skip total: expected 80, got {skipped}")); }
+    if ran != 84 { mismatches.push(format!("run count: expected 84, got {ran}")); }
+    if skipped != 79 { mismatches.push(format!("skip total: expected 79, got {skipped}")); }
     if ran + skipped != cases.len() { mismatches.push(format!("fixture total: ran {ran} + skipped {skipped} != {}", cases.len())); }
     if !mismatches.is_empty() { panic!("fixture mismatches:\n{}", mismatches.join("\n")); }
 }
@@ -114,11 +114,6 @@ fn skipped_partners_spec_section_7() {
 #[test]
 fn skipped_open_concurrency_question() {
     assert_skipped("concurrency is OPEN (SPEC section 11)", 1, &["records_write_is_atomic_two_writers_dan2x"]);
-}
-
-#[test]
-fn skipped_until_open_list_exists() {
-    assert_skipped("unimplemented: open work-order list (SPEC section 9a)", 1, &["open_list_excludes_closed_dan2x"]);
 }
 
 #[test]

@@ -2,7 +2,7 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
-use ccwkolib::{FileStore, Ledger};
+use ccwkolib::{FileStore, Ledger, Store};
 
 use super::{temp_folder, StoreUnderTest};
 
@@ -16,7 +16,8 @@ impl StoreUnderTest for FileHarness {
 
     fn new() -> Self {
         let folder = temp_folder();
-        let store = FileStore::open(&folder).unwrap();
+        let mut store = FileStore::create(&folder).unwrap();
+        store.hold(|_| ()).unwrap();
         Self { ledger: Ledger::Enabled(store), folder }
     }
 
