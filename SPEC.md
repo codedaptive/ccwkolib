@@ -101,6 +101,8 @@ Rules:
    - With no `attempt_of`, no predecessor is read.
    - If `attempt_of` names an id the store does not hold, or a record in another group, the cut is refused with the
      rule named.
+   - If `attempt_of` names an order that is neither closed nor withdrawn, the cut is refused (`attempt-still-open`).
+     So every successor is cut after its predecessor ends, and rule 4's successor clearing needs no time comparison.
    - If the predecessor is in the same group and has a join in its history, the cut's partners default to the
      predecessor's partners, in order. Partners given in the cut replace that default.
    - If the predecessor never joined, nothing is read and the cut proceeds.
@@ -120,6 +122,7 @@ Test cases, with their source:
   predecessor by reusing the wo name; here the link is `attempt_of`)
 - `recut_without_attempt_reads_nothing`
 - `recut_unknown_or_foreign_attempt_refused`
+- `recut_of_open_order_refused`
 - `recut_unjoined_predecessor_reads_nothing`
 - `recut_given_partners_win`
 - `failed_landing_is_priority_one`
@@ -223,8 +226,10 @@ ended_at}`. `released_at` and `ended_at` are ISO 8601 times, absent until they h
    named exits 4 (not found) and creates nothing. A replacement set under the same name is kept.
 4. The library's `close` transition releases the closing order's membership and, when that leaves no open member,
    sets `ended_at`. The order and its set change in one command. If the store cannot write both atomically, it
-   writes the set first and the order's close last, so a retried close repeats a release that is already
-   recorded, which rule 2 makes harmless.
+   writes the order's close first and the set second. A reader may then briefly see a closed order whose
+   membership is not yet released, but never an ended set with an open member: a set that ends early could let
+   its partners land apart, while a late release only delays the end. A `close` on an order that is already closed
+   leaves the order unchanged and completes any release and end still missing, so a retried close repairs the gap.
 
 Dan 2.x fixture `sets_end_absent_set_creates_nothing_dan2x` answers "already ended" for an absent set because Dan
 deletes ended sets. Here an ended set is kept, so Dan's "already ended" is the ended-set case above, and "absent"
@@ -237,7 +242,7 @@ Test cases: `end_set_is_repeatable` (`test_land_folders_end_set.py::test_end_rep
 (`::test_end_keeps_replacement_with_same_name`), `member_released_at_close`, `set_ends_at_last_close`,
 `released_member_stays_released`, `group_in_one_set_only`, `set_needs_two_members`,
 `manual_end_releases_only_open_members`, `set_end_on_ended_set_changes_nothing`, `set_end_never_named_not_found`,
-`close_releases_member_and_ends_set_at_last`, `retried_close_repeats_release_harmlessly`.
+`close_releases_member_and_ends_set_at_last`, `retried_close_completes_missing_release`, `ended_set_never_has_open_member`.
 
 ## 9. Queries
 
@@ -271,7 +276,7 @@ both confirm this is enough.
    | 5 | Store fault: a torn named record, or an access or write error; the answer names the error |
 
    Rule ids are stable kebab-case names: `transition-not-allowed`, `already-joined`, `record-exists`,
-   `missing-goal-or-done`, `attempt-unknown`, `attempt-other-group`, `bad-path`, `no-paths`, `set-too-small`,
+   `missing-goal-or-done`, `attempt-unknown`, `attempt-other-group`, `attempt-still-open`, `bad-path`, `no-paths`, `set-too-small`,
    `group-in-other-set`, `evidence-missing` (a required evidence field, time or actor is blank or absent),
 `store-not-named` (enabled with no store named). A new rule adds a new id and never renames one.
 2. **Bulk read.** One `list` call returns every open work order with its state, partners, last outcomes and gaps;
