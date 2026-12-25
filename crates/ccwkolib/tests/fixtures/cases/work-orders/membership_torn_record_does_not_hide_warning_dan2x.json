@@ -1,0 +1,34 @@
+{
+  "name": "membership_torn_record_does_not_hide_warning_dan2x",
+  "area": "work-orders",
+  "owner": "wuji",
+  "input": {
+    "operation": "warn_missing_partners",
+    "group": "corpus",
+    "named": [],
+    "unpublished": [
+      { "work_order": "torn" },
+      { "work_order": "pair", "observed_revision": "rev-side" }
+    ],
+    "unreadable": ["torn"],
+    "records": [
+      {
+        "id": "pair",
+        "group": "corpus",
+        "state": "joined",
+        "partners": [{ "group": "storage" }]
+      }
+    ]
+  },
+  "expected": {
+    "warnings": ["corpus's head needs storage's commits (via rev-side)"]
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_cut_partners.py",
+    "test": "test_merged_request_warns_but_torn_record_does_not_block_cut",
+    "line": 86,
+    "note": "zone, wo and joined become group, id and state. Source groups renamed to corpus and storage. The storage partner names only a group. Dan currently computes omissions from request history to issue this warning. SPEC §7 rule 1 assigns that computation to Wuji. ccwkolib stores observed partners and does not compute omissions. The caller supplies the merged request as unpublished and torn as unreadable. rev-side replaces the abbreviated side revision. Omitted history construction, branch prefix and command advice."
+  }
+}

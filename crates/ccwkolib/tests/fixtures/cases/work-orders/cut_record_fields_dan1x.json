@@ -1,0 +1,55 @@
+{
+  "name": "cut_record_fields_dan1x",
+  "area": "work-orders",
+  "input": {
+    "operation": "cut",
+    "id": "w",
+    "group": "app",
+    "goal": "  keep\nspacing ",
+    "done_when": " done\n",
+    "declared_paths": null
+  },
+  "expected": {
+    "record": {
+      "id": "w",
+      "group": "app",
+      "goal": "  keep\nspacing ",
+      "done_when": " done\n",
+      "declared_paths": null,
+      "expanded_paths": [
+        "app"
+      ],
+      "folder": "folder-w",
+      "base": "base",
+      "group_boundary": "base",
+      "history": [
+        {
+          "transition": "cut",
+          "time": "2026-01-01T00:00:00Z"
+        }
+      ]
+    },
+    "source_only_fields": {
+      "v55": true
+    }
+  },
+  "disagreement": "record_store_v55_and_notify",
+  "provenance": {
+    "repo": "dan-1.x",
+    "commit": "91d8e7e9bc0cec4151fe0676a4356ac53277c7eb",
+    "path": "zone/tests/integration/test_land_folders_wo_cut_folder.py",
+    "test": "test_cut_records_workspace_and_expanded_paths_before_add",
+    "line": 134,
+    "note": "Whole-record equality in the test. Source names mapped: wo id, zone group, done done_when, cut_paths declared_paths, paths expanded_paths, tree folder, zone_boundary group_boundary, cut the cut time. The test's placeholder time text is replaced by an ISO 8601 time. The checkout-only keys workspace, zone_folder and bookmark are dropped. source_only_fields lists what this side adds that the spec drops. Dan 1.x stores the v55 flag on every such record; Dan 2.x has no such flag. The other half of this disagreement, the default notify sender (records.py lines 137-141), is asserted by no test on either side.",
+    "also": [
+      {
+        "repo": "dan-1.x",
+        "commit": "91d8e7e9bc0cec4151fe0676a4356ac53277c7eb",
+        "path": "tests/program/test_land_folders.py",
+        "test": "test_landing_team_contract",
+        "line": 62
+      }
+    ],
+    "spec": "SPEC v0.1 §3"
+  }
+}

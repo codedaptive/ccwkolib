@@ -1,0 +1,36 @@
+{
+  "name": "remove_unique_work_without_remote_keeps_order_open_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "close",
+    "record": {
+      "id": "work",
+      "group": "app",
+      "folder": "folder-work",
+      "declared_paths": [
+        "app"
+      ]
+    },
+    "unique_work": true,
+    "remote_configured": false
+  },
+  "expected": {
+    "refused": {
+      "exit_code": 1,
+      "reason_contains": [
+        "zone_remote"
+      ]
+    },
+    "folder_present": true,
+    "record_open": true
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_folder_removal.py",
+    "test": "test_folder_remove_remote_checkpoint",
+    "line": 250,
+    "note": "The source keeps no lifecycle state: an open record file is mapped to open, a retired one to state closed. Source keys wo, zone, workspace and removed_by are id, group, folder and the close actor; the test's workspace name is replaced by folder-work. The unset row; zone_remote is Dan's name for the missing setting. All three modes assert the same. Line 230 asserts the exit code, line 250 the reason, lines 234 and 235 that the folder and the open record are kept.",
+    "spec": "SPEC v0.1 §5 rule 3"
+  }
+}

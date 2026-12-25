@@ -1,0 +1,38 @@
+{
+  "name": "partner_work_order_is_carried",
+  "area": "partners",
+  "input": {
+    "operation": "recorded_base_of",
+    "base": {
+      "base": "rev-a",
+      "partners": [
+        {
+          "group": "web",
+          "work_order": "WO-x",
+          "observed_revision": "rev-b"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "result": {
+      "base": "rev-a",
+      "partners": [
+        {
+          "group": "web",
+          "work_order": "WO-x",
+          "observed_revision": "rev-b"
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "d0152587d",
+    "path": "crates/verbs/src/request_base/recorded_base_of_tests.rs",
+    "test": "recorded_base_of_cases",
+    "line": 37,
+    "note": "Partner fields mapped to SPEC §7: zone to group, request to work_order, tip to observed_revision. The source's 40-character object ids are replaced by opaque text.",
+    "spec": "SPEC v0.1 §7"
+  }
+}

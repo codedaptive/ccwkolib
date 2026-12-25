@@ -1,0 +1,45 @@
+{
+  "name": "cut_interrupted_after_folder_keeps_record_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "cut",
+    "id": "w",
+    "group": "app",
+    "caller_failure": "add interrupted after creation",
+    "folder_created": true
+  },
+  "expected": {
+    "error": {
+      "reason_contains": [
+        "interrupted"
+      ]
+    },
+    "record_open": true,
+    "folder_present": true
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_land_folders_wo_cut_folder.py",
+    "test": "test_cut_records_workspace_and_expanded_paths_before_add",
+    "line": 134,
+    "note": "The record is saved before the folder is made, so an interruption once the folder exists leaves both. The second source is a later preparation step failing, with the record also kept.",
+    "also": [
+      {
+        "repo": "dan-2.x",
+        "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+        "path": "tests/unit/test_land_folders_wo_cut_folder.py",
+        "test": "test_prepare_failure_propagates_and_keeps_record",
+        "line": 70
+      },
+      {
+        "repo": "dan-1.x",
+        "commit": "91d8e7e9bc0cec4151fe0676a4356ac53277c7eb",
+        "path": "zone/tests/integration/test_land_folders_wo_cut_folder.py",
+        "test": "test_cut_records_workspace_and_expanded_paths_before_add",
+        "line": 143
+      }
+    ],
+    "spec": "SPEC v0.1 §5 rule 3"
+  }
+}

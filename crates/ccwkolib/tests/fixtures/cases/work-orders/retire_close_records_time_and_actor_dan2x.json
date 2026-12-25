@@ -1,0 +1,39 @@
+{
+  "name": "retire_close_records_time_and_actor_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "close",
+    "record": {
+      "id": "ticket",
+      "group": "app",
+      "folder": "ws"
+    },
+    "actor": "zit",
+    "time": "2026-01-01T00:00:00Z"
+  },
+  "expected": {
+    "record": {
+      "id": "ticket",
+      "group": "app",
+      "folder": "ws",
+      "state": "closed",
+      "history": [
+        {
+          "transition": "close",
+          "time": "2026-01-01T00:00:00Z",
+          "actor": "zit"
+        }
+      ]
+    },
+    "open_record_exists": false
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_interrupted_work.py",
+    "test": "test_retirement_saves_before_removing_live_record",
+    "line": 69,
+    "note": "The source keeps no lifecycle state: an open record file is mapped to open, a retired one to state closed. Source keys wo, workspace, retired and removed_by are id, folder, the close time and the close actor. The source does not require the pushed state that the spec requires before a close. The test's placeholder time text is replaced by an ISO 8601 time. Line 70 asserts that no open record is left.",
+    "spec": "SPEC v0.1 §4 close"
+  }
+}

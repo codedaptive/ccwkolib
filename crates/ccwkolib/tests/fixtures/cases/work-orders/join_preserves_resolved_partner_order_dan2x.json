@@ -1,0 +1,59 @@
+{
+  "name": "join_preserves_resolved_partner_order_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "join",
+    "record": {
+      "id": "wo1",
+      "group": "web",
+      "partners": [
+        {
+          "group": "app",
+          "work_order": "wo2"
+        },
+        {
+          "group": "db"
+        }
+      ]
+    },
+    "set": {
+      "name": "set1",
+      "members": [
+        {
+          "group": "web",
+          "work_order": "wo1"
+        },
+        {
+          "group": "app",
+          "work_order": "wo1"
+        },
+        {
+          "group": "db",
+          "work_order": "wo1"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "result": {
+      "partners": [
+        {
+          "group": "app",
+          "work_order": "wo2"
+        },
+        {
+          "group": "db"
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_land_folders_ccwuji_join.py",
+    "test": "test_join_lock_order",
+    "line": 29,
+    "note": "Member and partner order row, asserted at line 121. zone and wo become group and work_order (id on the record); lines 47–50 assign wo1 to all members. Only the ordered identities passed to join are checked. Removed workspace prefix, paths and locks. Lines 91–94 stub partner resolution; this does not test the choice of partners. Related example: dan-1.x zone/tests/integration/test_land_folders_ccwuji_join.py:64.",
+    "spec": "SPEC v0.1 §7 rule 2"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "name": "records_write_is_atomic_two_writers_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "write_record",
+    "id": "shared",
+    "stored": {
+      "id": "shared",
+      "writer": "initial"
+    },
+    "prepared": [
+      {
+        "id": "shared",
+        "writer": "A"
+      },
+      {
+        "id": "shared",
+        "writer": "B"
+      }
+    ],
+    "publish_order": [
+      "B",
+      "A"
+    ]
+  },
+  "expected": {
+    "reads": [
+      {
+        "after": "both prepared, none published",
+        "record": {
+          "id": "shared",
+          "writer": "initial"
+        }
+      },
+      {
+        "after": "B published",
+        "record": {
+          "id": "shared",
+          "writer": "B"
+        }
+      },
+      {
+        "after": "A published",
+        "record": {
+          "id": "shared",
+          "writer": "A"
+        }
+      }
+    ],
+    "records_in_store": 1
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_interrupted_work.py",
+    "test": "test_two_writers_publish_complete_records_in_completion_order",
+    "line": 91,
+    "note": "Line 88 asserts the old record is read until a publish, line 91 the whole new one after each, line 92 the single record left. Source key wo is id. Each writer's 500-item payload, there to make a mixed record visible, is dropped.",
+    "spec": "SPEC v0.1 §5 rule 1, write_is_atomic"
+  }
+}

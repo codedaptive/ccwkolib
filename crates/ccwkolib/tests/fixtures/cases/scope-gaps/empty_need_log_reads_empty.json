@@ -1,0 +1,23 @@
+{
+  "name": "empty_need_log_reads_empty",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "parse_need_log",
+    "text": ""
+  },
+  "expected": {
+    "result": {
+      "needs": [],
+      "unreadable": 0
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/folders/src/need/parse_need_log_tests.rs",
+    "test": "parse_need_log_cases",
+    "line": 34,
+    "note": "A need line and entry carry only the spec's three keys, time, path and actor (SPEC §6 rule 3); the source keys zone, request and gap are dropped. The empty log has neither.",
+    "spec": "SPEC v0.1 §6 rule 5"
+  }
+}

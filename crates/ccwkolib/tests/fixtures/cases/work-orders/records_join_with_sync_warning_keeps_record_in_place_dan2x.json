@@ -1,0 +1,40 @@
+{
+  "name": "records_join_with_sync_warning_keeps_record_in_place_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "join",
+    "record": {
+      "group": "app",
+      "state": "cut"
+    },
+    "time": "2026-01-01T00:00:00Z",
+    "join_outcome": {
+      "status": "joined",
+      "warning": "sync failed\npermission denied"
+    }
+  },
+  "expected": {
+    "record": {
+      "group": "app",
+      "state": "joined",
+      "history": [
+        {
+          "transition": "join",
+          "time": "2026-01-01T00:00:00Z"
+        }
+      ]
+    },
+    "record_open": true,
+    "folder_present": true,
+    "closed_record_exists": false
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_land_folders_remove_joined.py",
+    "test": "TestJoinRemoval::test_join_keeps_folder",
+    "line": 83,
+    "note": "The join-warning row. Lines 76, 80 and 81 assert the folder, the open record and no closed record. The test's placeholder time text is replaced by an ISO 8601 time. The source key joined holds the join time and is mapped to state joined. The caller's exit code and printed lines are left out.",
+    "spec": "SPEC v0.1 §4 join_keeps_record_in_place"
+  }
+}

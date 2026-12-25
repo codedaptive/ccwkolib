@@ -1,0 +1,30 @@
+{
+  "name": "records_write_is_atomic_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "write_record",
+    "id": "w",
+    "record": {
+      "n": 2
+    }
+  },
+  "expected": {
+    "result": {
+      "writes": 1,
+      "whole_document": true,
+      "durable": true
+    },
+    "read_back": {
+      "n": 2
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_interrupted_work.py",
+    "test": "test_record_publishes_one_whole_durable_document",
+    "line": 42,
+    "note": "Line 42 asserts one durable write of the whole document, line 43 the read-back. The record body is the test's own and is not a full work-order record. The file name and the JSON layout belong to the store implementation.",
+    "spec": "SPEC v0.1 §5 rule 1, write_is_atomic"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "join_kept_folder_with_sync_warning_dan1x",
+  "area": "work-orders",
+  "input": {
+    "operation": "join",
+    "record": { "id": "join-refused-warning", "group": "app", "state": "cut" },
+    "time": "2026-01-01T00:00:00Z",
+    "join_outcome": { "status": "joined", "warning": "sync failed\npermission denied" },
+    "caller_failure": "Permission denied"
+  },
+  "expected": {
+    "exit_code": 6,
+    "record_open": true,
+    "closed_record_exists": false,
+    "folder_present": true,
+    "state": "joined",
+    "history": [
+      { "transition": "join", "time": "2026-01-01T00:00:00Z" }
+    ],
+    "warnings_contain": [
+      "kept join-refused-warning",
+      "join-refused-warning: zone folder sync failed: sync failed; permission denied"
+    ]
+  },
+  "pre_change": true,
+  "provenance": {
+    "repo": "dan-1.x",
+    "commit": "91d8e7e9bc0cec4151fe0676a4356ac53277c7eb",
+    "path": "zone/tests/integration/test_land_folders_remove_joined.py",
+    "test": "TestJoinRemoval::test_join_removal",
+    "line": 34,
+    "note": "The kept-folder exit takes precedence over a sync warning. Lines 79–92 check the exit, warnings, records and folder. wo and zone become id and group. The joined marker fixed-time becomes a UTC history event. Omitted paths and command text. This is a historical outcome, not the close rule.",
+    "also": [{ "document": "dan-1x-handoff.txt", "line": 1 }]
+  }
+}

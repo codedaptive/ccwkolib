@@ -1,0 +1,33 @@
+{
+  "name": "cut_recut_keeps_closed_prior_goal_and_done_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "cut",
+    "id": "w",
+    "goal": null,
+    "done_when": null,
+    "prior": {
+      "id": "w",
+      "group": "app",
+      "goal": "  build\nthis  ",
+      "done_when": "  all green  ",
+      "state": "closed"
+    }
+  },
+  "expected": {
+    "result": {
+      "goal": "  build\nthis  ",
+      "done_when": "  all green  ",
+      "recut": false
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_request_guards.py",
+    "test": "test_recut_requires_both_prior_fields_and_preserves_spacing",
+    "line": 120,
+    "note": "The source keeps no lifecycle state: an open record file is mapped to open, a retired one to state closed. The retired row: a cut given neither value keeps both from its prior record, spacing unchanged. recut is true only when the open record already holds both values. Source keys wo, zone and done are id, group and done_when.",
+    "spec": "SPEC v0.1 §4 rule 5"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "name": "remove_after_close_keeps_original_time_and_reason_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "record_folder_removed",
+    "record": {
+      "id": "work",
+      "group": "app",
+      "folder": "folder-work",
+      "declared_paths": [
+        "app"
+      ],
+      "state": "closed",
+      "history": [
+        {
+          "transition": "close",
+          "time": "2026-01-01T00:00:00Z",
+          "reason": "switch"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "close": {
+      "time": "2026-01-01T00:00:00Z",
+      "reason": "switch"
+    },
+    "folder_removed_by": "folder-remove"
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_folder_removal.py",
+    "test": "test_success_keeps_original_retirement_or_drop_reason",
+    "line": 84,
+    "note": "The source keeps no lifecycle state: an open record file is mapped to open, a retired one to state closed. Source keys wo, zone, workspace and removed_by are id, group, folder and the close actor. The test's placeholder time text is replaced by an ISO 8601 time. The record was closed with its folder kept; removing the folder later adds the remover (line 82) and leaves the first close as it was. The test's workspace name is replaced by folder-work.",
+    "spec": "SPEC v0.1 §4 rule 2"
+  }
+}

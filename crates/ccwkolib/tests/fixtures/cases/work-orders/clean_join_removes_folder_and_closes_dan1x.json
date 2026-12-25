@@ -1,0 +1,48 @@
+{
+  "name": "clean_join_removes_folder_and_closes_dan1x",
+  "area": "work-orders",
+  "input": {
+    "operation": "join",
+    "record": {
+      "group": "app",
+      "state": "cut"
+    },
+    "time": "2026-01-01T00:00:00Z",
+    "join_outcome": {
+      "status": "joined",
+      "warning": null
+    },
+    "build_output": [
+      "cargo-target",
+      "DerivedData",
+      ".build"
+    ]
+  },
+  "expected": {
+    "state": "closed",
+    "record_open": false,
+    "closed_record_exists": true,
+    "folder_present": false,
+    "history": [
+      {
+        "transition": "join",
+        "time": "2026-01-01T00:00:00Z"
+      },
+      {
+        "transition": "close",
+        "actor": "join"
+      }
+    ]
+  },
+  "disagreement": "cleanup_vs_completion_clean",
+  "pre_change": true,
+  "provenance": {
+    "repo": "dan-1.x",
+    "commit": "91d8e7e9bc0cec4151fe0676a4356ac53277c7eb",
+    "path": "zone/tests/integration/test_land_folders_remove_joined.py",
+    "test": "TestJoinRemoval::test_join_removal",
+    "line": 87,
+    "note": "The join-build row. Lines 83, 84, 88 and 89 assert the rest. The stand-in removal fails while the folder holds anything, so the row also shows build output deleted first. The test's placeholder time text is replaced by an ISO 8601 time. Source key removed_by is the close actor; the close time is not asserted. Dan 2.x leaves the folder, its build output and the record in place at the join.",
+    "spec": "SPEC v0.1 §4 rule 2"
+  }
+}

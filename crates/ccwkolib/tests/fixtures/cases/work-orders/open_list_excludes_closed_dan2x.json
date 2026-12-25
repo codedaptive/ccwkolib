@@ -1,0 +1,32 @@
+{
+  "name": "open_list_excludes_closed_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "list",
+    "store": [
+      {
+        "id": "live"
+      },
+      {
+        "id": "retired",
+        "state": "closed"
+      }
+    ]
+  },
+  "expected": {
+    "result": [
+      {
+        "id": "live"
+      }
+    ]
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_review_boundaries.py",
+    "test": "test_open_records_skips_invalid_retired_and_vanished_orders",
+    "line": 54,
+    "note": "The source marks a closed record by its file name, which the spec replaces with state. Source key wo is id. The torn and vanished records of the same assertion are in records_torn_record_is_skipped_dan2x. The source function is open_records; the spec's operation is list.",
+    "spec": "SPEC v0.1 §9 open work orders"
+  }
+}

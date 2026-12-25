@@ -1,0 +1,34 @@
+{
+  "name": "need_entry_outside_declared_paths",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "need_record_for",
+    "record": {
+      "id": "one",
+      "group": "red",
+      "declared_paths": [
+        "kit/zone"
+      ],
+      "needed_paths": []
+    },
+    "path": "needed",
+    "actor": "agent-a",
+    "time": "2025-12-02T00:00:00Z"
+  },
+  "expected": {
+    "result": {
+      "time": "2025-12-02T00:00:00Z",
+      "path": "needed",
+      "actor": "agent-a"
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/folders/src/need/need_record_for_tests.rs",
+    "test": "need_record_for_cases",
+    "line": 7,
+    "note": "The record maps the source names: work_order_paths to declared_paths, zone to group, request to id. Dropped from the record: the source's kind and base (SPEC §3). The entry carries only the spec's three keys, time, path and actor (SPEC §6 rule 3); the source keys zone, request and gap are dropped. The test's gap flag is true for this undeclared path; gaps are derived when read (SPEC §6 rule 4). Time was 1764633600; the actor is renamed.",
+    "spec": "SPEC v0.1 §6 rule 3"
+  }
+}

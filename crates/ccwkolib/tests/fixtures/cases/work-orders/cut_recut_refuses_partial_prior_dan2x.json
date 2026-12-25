@@ -1,0 +1,30 @@
+{
+  "name": "cut_recut_refuses_partial_prior_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "cut",
+    "id": "w",
+    "goal": null,
+    "done_when": "  all green  ",
+    "prior": {
+      "id": "w",
+      "group": "app",
+      "goal": "  build\nthis  ",
+      "state": "closed"
+    }
+  },
+  "expected": {
+    "refused": {
+      "reason_contains": []
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_request_guards.py",
+    "test": "test_recut_requires_both_prior_fields_and_preserves_spacing",
+    "line": 117,
+    "note": "The source keeps no lifecycle state: an open record file is mapped to open, a retired one to state closed. The prior record holds a goal and no completion condition, so nothing is taken from it. The test asserts only that the cut is refused, not the reason.",
+    "spec": "SPEC v0.1 §4 cut_refuses_missing_goal_or_done"
+  }
+}

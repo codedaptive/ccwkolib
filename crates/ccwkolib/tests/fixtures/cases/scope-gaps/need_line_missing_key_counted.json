@@ -1,0 +1,34 @@
+{
+  "name": "need_line_missing_key_counted",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "parse_need_log",
+    "text": "{\"time\":\"1970-01-01T00:00:01Z\",\"path\":\"needed\",\"actor\":\"agent-a\"}\n{\"time\":\"1970-01-01T00:00:01Z\",\"path\":\"needed\"}\n{\"time\":\"1970-01-01T00:00:02Z\",\"path\":\"Cargo.toml\",\"actor\":\"agent-b\"}\n"
+  },
+  "expected": {
+    "result": {
+      "needs": [
+        {
+          "time": "1970-01-01T00:00:01Z",
+          "path": "needed",
+          "actor": "agent-a"
+        },
+        {
+          "time": "1970-01-01T00:00:02Z",
+          "path": "Cargo.toml",
+          "actor": "agent-b"
+        }
+      ],
+      "unreadable": 1
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/folders/src/need/parse_need_log_tests.rs",
+    "test": "parse_need_log_cases",
+    "line": 19,
+    "note": "A need line and entry carry only the spec's three keys, time, path and actor (SPEC §6 rule 3); the source keys zone, request and gap are dropped. Times were 1 and 2; the actors are renamed. The missing key is actor.",
+    "spec": "SPEC v0.1 §6 rule 5"
+  }
+}

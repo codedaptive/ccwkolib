@@ -1,0 +1,27 @@
+{
+  "name": "need_call_dedupes_after_cleaning",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "need_paths",
+    "paths": [
+      "a",
+      "a/",
+      "b"
+    ]
+  },
+  "expected": {
+    "result": [
+      "a",
+      "b"
+    ]
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/folders/src/need/need_paths_tests.rs",
+    "test": "need_paths_cleans_dedupes_and_refuses",
+    "line": 12,
+    "note": "Shows the dedupe rule for a whole call: a path that cleans to one already taken counts once.",
+    "spec": "SPEC v0.1 §6 rule 2"
+  }
+}

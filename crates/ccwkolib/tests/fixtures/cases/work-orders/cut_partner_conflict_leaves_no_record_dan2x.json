@@ -1,0 +1,35 @@
+{
+  "name": "cut_partner_conflict_leaves_no_record_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "cut",
+    "id": "A",
+    "group": "app",
+    "goal": "goal",
+    "done_when": "done",
+    "partners": [
+      {
+        "group": "lib",
+        "work_order": "L"
+      }
+    ],
+    "caller_failure": "partner conflict in app/a.txt"
+  },
+  "expected": {
+    "refused": {
+      "exit_code": 3,
+      "reason": "wo-cut A: partner conflict in app/a.txt"
+    },
+    "record": null,
+    "folder_created": false
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_request_guards.py",
+    "test": "test_partner_conflict_names_path_and_leaves_no_request",
+    "line": 184,
+    "note": "Line 184 asserts the whole text, lines 187-188 that no record and no folder exist. The source partner word lib/L is split into group and work_order. The conflict is the caller's version-control answer, passed in as text. Line 183 asserts the exit code.",
+    "spec": "SPEC v0.1 §4 cut"
+  }
+}

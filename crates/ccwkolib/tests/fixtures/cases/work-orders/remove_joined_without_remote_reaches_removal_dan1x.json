@@ -1,0 +1,39 @@
+{
+  "name": "remove_joined_without_remote_reaches_removal_dan1x",
+  "area": "work-orders",
+  "input": {
+    "operation": "close",
+    "record": {
+      "id": "wo-b",
+      "group": "app",
+      "folder": "workspace-b",
+      "state": "joined"
+    },
+    "force": true,
+    "folder_present": false,
+    "remote_configured": false,
+    "caller_failure": "Permission denied"
+  },
+  "expected": {
+    "refused": {
+      "exit_code": 1,
+      "reason_contains": [
+        "wo-b",
+        "Permission denied"
+      ]
+    },
+    "record_open": true,
+    "closed_record_exists": false
+  },
+  "disagreement": "folder_remove_backup",
+  "pre_change": true,
+  "provenance": {
+    "repo": "dan-1.x",
+    "commit": "91d8e7e9bc0cec4151fe0676a4356ac53277c7eb",
+    "path": "zone/tests/integration/test_land_folders_folder_remove.py",
+    "test": "FolderRemoveTests::test_force_failure_reports_work_order_and_keeps_record",
+    "line": 43,
+    "note": "The source keeps no lifecycle state: an open record file is mapped to open, a retired one to state closed. Source keys wo, zone, workspace and removed_by are id, group, folder and the close actor. With no remote configured the refusal is the removal's own failure, so no remote preservation stopped it first; Dan 2.x refuses the same order for the missing remote. The folder is absent here and present in the 2.x row. Dan 1.x does have a local backup step (remove.py lines 129-145), but the only test that reaches a backup goes through a module absent from the snapshot. Lines 44-45 assert the records. Line 41 asserts the exit code.",
+    "spec": "SPEC v0.1 §5 rule 3"
+  }
+}

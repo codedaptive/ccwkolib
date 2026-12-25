@@ -1,0 +1,33 @@
+{
+  "name": "need_on_declared_path_is_kept",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "add_needed",
+    "record": {
+      "id": "rf2",
+      "group": "folders",
+      "declared_paths": [
+        "crates/folders"
+      ],
+      "needed_paths": [],
+      "parent": "wo-parent"
+    },
+    "path": "crates/folders"
+  },
+  "expected": {
+    "result": {
+      "needed_paths": [
+        "crates/folders"
+      ]
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/folders/src/need/add_needed_tests.rs",
+    "test": "a_work_order_path_not_yet_needed_is_still_added",
+    "line": 43,
+    "note": "Mapped from the source names: work_order_paths to declared_paths, zone to group, request to work order. Dropped: the source record's kind and base (SPEC §3). The parent was a branch name, now the neutral id wo-parent.",
+    "spec": "SPEC v0.1 §6 rule 3"
+  }
+}

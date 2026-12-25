@@ -1,0 +1,25 @@
+{
+  "name": "whole_tree_with_two_slashes_refused",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "need_path",
+    "path": ".//"
+  },
+  "expected": {
+    "refused": {
+      "reason_contains": [
+        "\".\"",
+        "need adds a path inside the tree"
+      ]
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/wuji-types/src/folders/need_path_tests.rs",
+    "test": "the_whole_tree_is_refused",
+    "line": 29,
+    "note": "Line 29 lists the paths; lines 31-32 assert the two parts of the reason.",
+    "spec": "SPEC v0.1 §6 rule 1"
+  }
+}

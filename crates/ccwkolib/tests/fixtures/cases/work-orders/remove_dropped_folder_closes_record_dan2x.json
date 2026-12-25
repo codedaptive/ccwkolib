@@ -1,0 +1,34 @@
+{
+  "name": "remove_dropped_folder_closes_record_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "close",
+    "record": {
+      "id": "work",
+      "group": "app",
+      "folder": "folder-work",
+      "declared_paths": [
+        "app"
+      ]
+    },
+    "folder_outcome": "removed",
+    "drop": true,
+    "reason": "abandoned"
+  },
+  "expected": {
+    "state": "closed",
+    "actor": "folder-remove",
+    "time_recorded": true,
+    "open_record_exists": false,
+    "drop_reason": "abandoned"
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_folder_removal.py",
+    "test": "test_success_keeps_original_retirement_or_drop_reason",
+    "line": 85,
+    "note": "The source keeps no lifecycle state: an open record file is mapped to open, a retired one to state closed. Source keys wo, zone, workspace and removed_by are id, group, folder and the close actor; the test's workspace name is replaced by folder-work. The drop row. Line 82 asserts the closed record and its actor, line 85 the drop reason. The test asserts that a close time is present, not its value.",
+    "spec": "SPEC v0.1 §4 close"
+  }
+}

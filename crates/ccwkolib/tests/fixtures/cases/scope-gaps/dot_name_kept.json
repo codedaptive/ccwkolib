@@ -1,0 +1,19 @@
+{
+  "name": "dot_name_kept",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "need_path",
+    "path": ".github/"
+  },
+  "expected": {
+    "result": ".github"
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/wuji-types/src/folders/need_path_tests.rs",
+    "test": "a_dot_name_is_kept",
+    "line": 38,
+    "spec": "SPEC v0.1 §6 rule 1"
+  }
+}

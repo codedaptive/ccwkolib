@@ -1,0 +1,35 @@
+{
+  "name": "stopped_batch_cause_is_reachable",
+  "area": "interrupted-recovery",
+  "input": {
+    "operation": "stopped_batch_cause",
+    "stopped": {
+      "completed": [],
+      "error": {
+        "kind": "io",
+        "cause": {
+          "kind": "permission_denied",
+          "message": "denied here"
+        }
+      }
+    }
+  },
+  "expected": {
+    "cause": {
+      "kind": "io",
+      "cause": {
+        "kind": "permission_denied",
+        "message": "denied here"
+      }
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "d0152587d",
+    "path": "crates/wuji-types/src/recover_stopped_source_tests.rs",
+    "test": "recover_stopped_source_is_the_error",
+    "line": 18,
+    "note": "Lines 18-29 assert that the cause is the error itself and that its own cause is the denied access. The error's machine path is dropped.",
+    "spec": "SPEC v0.1 §5 rule 4"
+  }
+}

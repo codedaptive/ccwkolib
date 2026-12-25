@@ -1,0 +1,32 @@
+{
+  "name": "retire_failed_transition_keeps_prior_bytes_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "close",
+    "record": {
+      "id": "ticket",
+      "group": "app",
+      "folder": "ws"
+    },
+    "actor": "zit",
+    "store_failure": "saving the closed record fails: disk full"
+  },
+  "expected": {
+    "error": {
+      "reason_contains": [
+        "disk full"
+      ]
+    },
+    "stored_bytes_unchanged": true,
+    "closed_record_exists": false
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_interrupted_work.py",
+    "test": "test_retirement_saves_before_removing_live_record",
+    "line": 64,
+    "note": "The source keeps no lifecycle state: an open record file is mapped to open, a retired one to state closed. Source keys wo, workspace, retired and removed_by are id, folder, the close time and the close actor. The source does not require the pushed state that the spec requires before a close. Line 64 asserts the open record's text is unchanged, line 65 that no closed record exists.",
+    "spec": "SPEC v0.1 §5 rule 3, failed_transition_keeps_prior_bytes"
+  }
+}

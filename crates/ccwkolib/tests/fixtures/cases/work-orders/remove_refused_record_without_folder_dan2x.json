@@ -1,0 +1,28 @@
+{
+  "name": "remove_refused_record_without_folder_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "close",
+    "record": {
+      "id": "work"
+    },
+    "reason": "abandoned"
+  },
+  "expected": {
+    "refused": {
+      "exit_code": 5,
+      "reason_contains": []
+    },
+    "record_unchanged": true,
+    "removal_attempted": false
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_folder_removal.py",
+    "test": "test_refusals_keep_live_record_and_never_remove",
+    "line": 61,
+    "note": "The source keeps no lifecycle state: an open record file is mapped to open, a retired one to state closed. Source keys wo, zone, workspace and removed_by are id, group, folder and the close actor; the test's workspace name is replaced by folder-work. The not-workspace row: the record names no workspace. Line 61 asserts the exit code and the unchanged record, line 62 that no removal is attempted. The test asserts no reason text.",
+    "spec": "SPEC v0.1 §4 rule 1"
+  }
+}

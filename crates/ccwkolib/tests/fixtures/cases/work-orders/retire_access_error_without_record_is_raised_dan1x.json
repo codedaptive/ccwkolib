@@ -1,0 +1,38 @@
+{
+  "name": "retire_access_error_without_record_is_raised_dan1x",
+  "area": "work-orders",
+  "input": {
+    "operation": "close",
+    "record": {
+      "id": "ticket",
+      "folder": "ws"
+    },
+    "actor": "zit",
+    "open_record_exists": false,
+    "closed_record_exists": false,
+    "store_failure": "permission error while removing the open record: denied"
+  },
+  "expected": {
+    "error": {
+      "kind": "access_error",
+      "reason_contains": [
+        "denied"
+      ]
+    }
+  },
+  "provenance": {
+    "repo": "dan-1.x",
+    "commit": "91d8e7e9bc0cec4151fe0676a4356ac53277c7eb",
+    "path": "zone/tests/integration/test_land_folders_retire_request.py",
+    "test": "RetireRequestTests::test_permission_error_without_live_or_retired_record_propagates",
+    "line": 62,
+    "note": "The source keeps no lifecycle state: an open record file is mapped to open, a retired one to state closed. Source keys wo, workspace, retired and removed_by are id, folder, the close time and the close actor. The source does not require the pushed state that the spec requires before a close. The test asserts the error only, not the records left behind. retire_access_error_without_record_is_raised_dan2x has the same outcome, so there is no disagreement. Not marked pre_change: Designer-Dan names the join exit 6 and the manual folder removal as leaving, not this record rule.",
+    "also": [
+      {
+        "document": "dan-1x-handoff.txt",
+        "line": 1
+      }
+    ],
+    "spec": "SPEC v0.1 §5 rule 2, access_error_is_raised"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "gaps_keep_need_order",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "gaps",
+    "record": {
+      "group": "folders",
+      "declared_paths": [
+        "crates/folders"
+      ],
+      "needed_paths": [
+        "crates/oplog",
+        "crates/folders",
+        "Cargo.toml",
+        "crates/store"
+      ]
+    }
+  },
+  "expected": {
+    "result": [
+      "crates/oplog",
+      "Cargo.toml",
+      "crates/store"
+    ]
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/wuji-types/src/folders/gaps_tests.rs",
+    "test": "gaps_keep_needed_paths_order",
+    "line": 38,
+    "note": "Mapped from the source names: work_order_paths to declared_paths, zone to group, request to work order. Dropped: the source record's kind and base (SPEC §3). The source path's crate name is a product name, renamed to crates/store.",
+    "spec": "SPEC v0.1 §6 rule 4"
+  }
+}

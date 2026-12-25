@@ -1,0 +1,21 @@
+{
+  "name": "line_break_refused",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "need_path",
+    "path": "crates/a\nb"
+  },
+  "expected": {
+    "refused": {
+      "reason": "sparse path \"crates/a\\nb\" holds a line break"
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/wuji-types/src/folders/need_path_tests.rs",
+    "test": "a_line_break_is_refused",
+    "line": 16,
+    "spec": "SPEC v0.1 §6 rule 1"
+  }
+}

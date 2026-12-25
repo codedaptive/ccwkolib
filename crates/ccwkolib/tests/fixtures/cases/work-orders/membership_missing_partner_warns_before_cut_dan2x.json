@@ -1,0 +1,35 @@
+{
+  "name": "membership_missing_partner_warns_before_cut_dan2x",
+  "area": "work-orders",
+  "owner": "wuji",
+  "input": {
+    "operation": "cut",
+    "group": "corpus",
+    "id": "fresh",
+    "goal": "g",
+    "done_when": "d",
+    "unpublished": [{ "work_order": "pair", "observed_revision": "rev-a" }],
+    "records": [
+      {
+        "id": "pair",
+        "group": "corpus",
+        "state": "joined",
+        "partners": [{ "group": "storage" }]
+      }
+    ]
+  },
+  "expected": {
+    "before_creation": {
+      "partners": null,
+      "warnings": ["corpus's head needs storage's commits (via rev-a)"]
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_cut_partners.py",
+    "test": "test_warning_precedes_cut_and_preserves_stdout",
+    "line": 66,
+    "note": "Lines 65–67 check the warning and absent partner argument at creation. zone, wo, done and joined become group, id, done_when and state. Source groups renamed to corpus and storage. The storage partner names only a group. Dan currently computes omissions from request history to issue this warning. SPEC §7 rule 1 assigns that computation to Wuji. ccwkolib stores observed partners and does not compute omissions. rev-a replaces the abbreviated revision. Omitted branch prefix, command advice and folder output."
+  }
+}

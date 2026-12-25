@@ -1,0 +1,47 @@
+{
+  "name": "sets_end_during_release_dan1x",
+  "area": "work-orders",
+  "input": {
+    "operation": "set-end",
+    "name": "pair",
+    "sets": [
+      {
+        "name": "pair",
+        "members": [
+          { "group": "app", "work_order": "w0" },
+          { "group": "web", "work_order": "w1" }
+        ]
+      },
+      { "name": "other", "members": [] }
+    ],
+    "records": [
+      { "id": "w0", "group": "app", "partners": ["web"] },
+      { "id": "w1", "group": "web", "partners": ["app"] },
+      { "id": "w2", "group": "app", "partners": ["web"] },
+      { "id": "w3", "group": "app", "partners": ["web"] },
+      { "id": "w4", "group": "app", "partners": ["web"] },
+      { "id": "w5", "group": "app", "partners": ["web"] },
+      { "id": "w6", "group": "app", "partners": ["web"] }
+    ],
+    "held": ["w6"],
+    "folders_present": [],
+    "ended_after_release_of": "w1"
+  },
+  "expected": {
+    "result": {
+      "released": ["w0", "w1"],
+      "remaining_sets": [{ "name": "other", "members": [] }],
+      "message": "set pair: already ended"
+    }
+  },
+  "pre_change": true,
+  "provenance": {
+    "repo": "dan-1.x",
+    "commit": "91d8e7e9bc0cec4151fe0676a4356ac53277c7eb",
+    "path": "zone/tests/integration/test_land_folders_end_set.py",
+    "test": "test_end_reports_each_release_and_is_repeatable",
+    "line": 45,
+    "note": "Concurrent row, lines 35–48. The test simulates publication ending the set as w1 is reported; it does not run publication or assert a close. zone and wo become group and work_order (id on records). The partners entries are group names only, each retaining just the group field of a SPEC §7 partner reference. Dan's manual set end releases every member at once. SPEC §8 rule 2 instead releases each member when its own work order closes and ends the set at the last close. Held is separate from the records. Workspace, paths, set stamps and merge parents omitted.",
+    "also": [{ "document": "designer-handoffs-1136.txt", "line": 1 }]
+  }
+}

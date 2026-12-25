@@ -1,0 +1,31 @@
+{
+  "name": "gaps_exclude_declared",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "gaps",
+    "record": {
+      "group": "folders",
+      "declared_paths": [
+        "crates/folders"
+      ],
+      "needed_paths": [
+        "crates/folders",
+        "crates/store"
+      ]
+    }
+  },
+  "expected": {
+    "result": [
+      "crates/store"
+    ]
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/wuji-types/src/folders/gaps_tests.rs",
+    "test": "only_the_needed_paths_outside_the_work_order_are_gaps",
+    "line": 32,
+    "note": "Mapped from the source names: work_order_paths to declared_paths, zone to group, request to work order. Dropped: the source record's kind and base (SPEC §3). The source path's crate name is a product name, renamed to crates/store.",
+    "spec": "SPEC v0.1 §6 rule 4"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "cut_refuses_done_when_absent_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "cut",
+    "id": "w",
+    "group": "app",
+    "goal": "goal",
+    "done_when": null
+  },
+  "expected": {
+    "refused": {
+      "exit_code": 5,
+      "reason_contains": [
+        "--done"
+      ]
+    },
+    "record": null,
+    "folder_created": false
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_request_guards.py",
+    "test": "test_missing_metadata_precedes_folder_creation",
+    "line": 37,
+    "note": "Line 37 asserts the exit code and the refusal naming the missing flag, line 38 that no folder and no record exist. Source argument done is done_when, and the refusal names Dan's own flag. Dan 1.x cut_task has the same rule with no test in the snapshot.",
+    "spec": "SPEC v0.1 §4 cut_refuses_missing_goal_or_done"
+  }
+}

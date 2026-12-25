@@ -1,0 +1,57 @@
+{
+  "name": "partner_order_kept",
+  "area": "partners",
+  "input": {
+    "operation": "recorded_base_of",
+    "base": {
+      "base": "rev-a",
+      "partners": [
+        {
+          "group": "web",
+          "work_order": null,
+          "observed_revision": "rev-b"
+        },
+        {
+          "group": "api",
+          "work_order": null,
+          "observed_revision": "rev-c"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "result": {
+      "base": "rev-a",
+      "partners": [
+        {
+          "group": "web",
+          "work_order": null,
+          "observed_revision": "rev-b"
+        },
+        {
+          "group": "api",
+          "work_order": null,
+          "observed_revision": "rev-c"
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "d0152587d",
+    "path": "crates/verbs/src/request_base/recorded_base_of_tests.rs",
+    "test": "recorded_base_of_cases",
+    "line": 20,
+    "note": "Partner fields mapped to SPEC §7: zone to group, request to work_order, tip to observed_revision. The source's 40-character object ids are replaced by opaque text.",
+    "also": [
+      {
+        "repo": "wuji",
+        "commit": "d0152587d",
+        "path": "crates/wuji-types/src/folders/recorded_base.rs",
+        "test": "RecordedBase",
+        "line": 8
+      }
+    ],
+    "spec": "SPEC v0.1 §7 rule 2"
+  }
+}

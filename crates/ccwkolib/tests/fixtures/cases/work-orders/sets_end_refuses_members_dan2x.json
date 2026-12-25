@@ -1,0 +1,28 @@
+{
+  "name": "sets_end_refuses_members_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "set-end",
+    "name": "pair",
+    "sets": null,
+    "members": [
+      {
+        "group": "app",
+        "work_order": "w"
+      }
+    ]
+  },
+  "expected": {
+    "refused": {
+      "exit_code": 2
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_land_folders_end_set.py",
+    "test": "test_end_without_set_file_does_not_create_one",
+    "line": 57,
+    "note": "Null denotes an absent set store. app:w becomes group and work_order. Only the exit code is asserted for this call. Related example: dan-1.x zone/tests/integration/test_land_folders_end_set.py:169."
+  }
+}

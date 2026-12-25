@@ -1,0 +1,20 @@
+{
+  "name": "trailing_slash_removed",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "need_path",
+    "path": "crates/store/"
+  },
+  "expected": {
+    "result": "crates/store"
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/wuji-types/src/folders/need_path_tests.rs",
+    "test": "a_trailing_slash_is_removed",
+    "line": 11,
+    "note": "The source path's crate name is a product name, renamed to crates/store.",
+    "spec": "SPEC v0.1 §6 rule 1"
+  }
+}

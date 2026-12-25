@@ -1,0 +1,56 @@
+{
+  "name": "bases_read_after_unrelated_values",
+  "area": "partners",
+  "input": {
+    "operation": "recorded_base",
+    "outcome": {
+      "kind": "join",
+      "phase": "done",
+      "values": [
+        {
+          "name": "other_value",
+          "text": "opaque"
+        },
+        {
+          "name": "join_state",
+          "text": "{}"
+        },
+        {
+          "name": "base_before",
+          "text": "{\"base\":\"rev-1\",\"partners\":[]}"
+        },
+        {
+          "name": "base_after",
+          "text": "{\"base\":\"rev-2\",\"partners\":[{\"group\":\"east\",\"observed_revision\":\"rev-3\"}]}"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "recorded": {
+      "before": {
+        "base": "rev-1",
+        "partners": []
+      },
+      "after": {
+        "base": "rev-2",
+        "partners": [
+          {
+            "group": "east",
+            "work_order": null,
+            "observed_revision": "rev-3"
+          }
+        ]
+      }
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "d0152587d",
+    "path": "crates/wuji-types/src/join/recorded_base_tests.rs",
+    "test": "recorded_base_reads_the_two_values_of_a_join_op",
+    "line": 61,
+    "note": "Partner fields mapped to SPEC §7: zone to group, request to work_order, tip to observed_revision. The source's 40-character object ids are replaced by opaque text. The source's two join kinds are reduced to join and any other kind to other. Dropped: op id, key, actor, reason, time and moves. A partner text without work_order reads as null. A value holding a tree id is renamed other_value with opaque text.",
+    "spec": "SPEC v0.1 §7 rule 1"
+  }
+}

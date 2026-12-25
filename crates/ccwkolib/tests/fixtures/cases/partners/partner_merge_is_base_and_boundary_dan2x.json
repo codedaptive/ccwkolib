@@ -1,0 +1,37 @@
+{
+  "name": "partner_merge_is_base_and_boundary_dan2x",
+  "area": "partners",
+  "input": {
+    "operation": "cut",
+    "id": "w",
+    "group": "app",
+    "partners": [
+      {
+        "group": "lib",
+        "work_order": "L"
+      }
+    ],
+    "observed_partner_merge": "merged-tip"
+  },
+  "expected": {
+    "result": {
+      "partners": [
+        {
+          "group": "lib",
+          "work_order": "L"
+        }
+      ],
+      "base": "merged-tip",
+      "group_boundary": "merged-tip"
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_land_folders_wo_cut_folder.py",
+    "test": "test_partner_merge_becomes_both_recorded_boundaries",
+    "line": 146,
+    "note": "wo and zone become id and group; zone_boundary becomes group_boundary. Line 145 checks lib/L as a partner identity. The observed revision in this test is the merge (line 139), not a separate revision for L. Folder and tool arguments omitted.",
+    "spec": "SPEC v0.1 §7 rule 3"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "name": "remove_dropped_unique_work_preserved_before_close_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "close",
+    "record": {
+      "id": "work",
+      "group": "app",
+      "folder": "folder-work",
+      "declared_paths": [
+        "app"
+      ]
+    },
+    "unique_work": true,
+    "preservation": "succeeds",
+    "drop": true,
+    "reason": "abandoned"
+  },
+  "expected": {
+    "preserved_and_read_back_while_folder_present": true,
+    "preserved_location_reported": true,
+    "folder_present": false,
+    "open_record_exists": false
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_folder_removal.py",
+    "test": "test_folder_remove_remote_checkpoint",
+    "line": 237,
+    "note": "The source keeps no lifecycle state: an open record file is mapped to open, a retired one to state closed. Source keys wo, zone, workspace and removed_by are id, group, folder and the close actor; the test's workspace name is replaced by folder-work. The unique row in drop mode. Lines 234 and 235 assert the folder and the open record are gone, line 244 the reported location. The preserving itself is a version-control push and stays with the caller; only its order and outcome are kept here.",
+    "spec": "SPEC v0.1 §4 close"
+  }
+}

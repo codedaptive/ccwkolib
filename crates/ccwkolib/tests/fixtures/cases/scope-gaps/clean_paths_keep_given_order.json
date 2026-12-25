@@ -1,0 +1,30 @@
+{
+  "name": "clean_paths_keep_given_order",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "check_need_paths",
+    "paths": [
+      "a",
+      "b/c",
+      "d/"
+    ]
+  },
+  "expected": {
+    "result": {
+      "clean": [
+        "a",
+        "b/c",
+        "d"
+      ],
+      "refused": []
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/wuji-types/src/folders/check_need_paths_tests.rs",
+    "test": "check_need_paths_cleans_dedupes_and_refuses_each",
+    "line": 8,
+    "spec": "SPEC v0.1 §6 rule 2"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "name": "clean_success_closes_order_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "close",
+    "record": {
+      "id": "work",
+      "group": "app",
+      "folder": "work"
+    },
+    "clean": {
+      "ran": true,
+      "exit": 0,
+      "bytes": 0
+    }
+  },
+  "expected": {
+    "record_open": false,
+    "folder_present": false,
+    "closed_record_exists": true,
+    "evidence": {
+      "clean": {
+        "ran": true,
+        "exit": 0,
+        "bytes": 0
+      }
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_land_folders_completion_clean.py",
+    "test": "test_folder_remove",
+    "line": 137,
+    "note": "The source keeps no lifecycle state: an open record file is mapped to open, a retired one to state closed. Source key make_clean is the clean evidence; its command argument list is dropped as the caller's. The pass row. Lines 137 and 138 assert the records, line 129 the folder, line 140 the saved evidence.",
+    "spec": "SPEC v0.1 §4 rule 2"
+  }
+}

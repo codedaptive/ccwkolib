@@ -1,0 +1,38 @@
+{
+  "name": "need_line_round_trip",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "need_line_round_trip",
+    "needs": [
+      {
+        "time": "2025-12-02T00:00:00Z",
+        "path": "needed",
+        "actor": "agent-a"
+      }
+    ]
+  },
+  "expected": {
+    "result": {
+      "lines": [
+        "{\"time\":\"2025-12-02T00:00:00Z\",\"path\":\"needed\",\"actor\":\"agent-a\"}"
+      ],
+      "needs": [
+        {
+          "time": "2025-12-02T00:00:00Z",
+          "path": "needed",
+          "actor": "agent-a"
+        }
+      ],
+      "unreadable": 0
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/folders/src/need/encode_need_line_tests.rs",
+    "test": "encode_need_line_cases",
+    "line": 9,
+    "note": "A need line and entry carry only the spec's three keys, time, path and actor (SPEC §6 rule 3); the source keys zone, request and gap are dropped. The key order is otherwise the source's. Time was 1764633600; the actor is renamed. Line 19 asserts each line, lines 24-25 the records read back. The source row at line 10 differs only in its null request, so without that key it repeats this one.",
+    "spec": "SPEC v0.1 §6 rule 5"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "name": "retire_open_record_vanishes_after_save_dan1x",
+  "area": "work-orders",
+  "input": {
+    "operation": "close",
+    "record": {
+      "id": "ticket",
+      "folder": "ws"
+    },
+    "actor": "zit",
+    "time": "2026-01-01T00:00:00Z",
+    "open_record_exists": true,
+    "store_event": "the open record vanishes after the closed record is saved"
+  },
+  "expected": {
+    "record": {
+      "id": "ticket",
+      "folder": "ws",
+      "state": "closed",
+      "history": [
+        {
+          "transition": "close",
+          "time": "2026-01-01T00:00:00Z",
+          "actor": "zit"
+        }
+      ]
+    },
+    "open_record_exists": false
+  },
+  "provenance": {
+    "repo": "dan-1.x",
+    "commit": "91d8e7e9bc0cec4151fe0676a4356ac53277c7eb",
+    "path": "zone/tests/integration/test_land_folders_retire_request.py",
+    "test": "RetireRequestTests::test_live_vanishes_after_save_still_retired",
+    "line": 50,
+    "note": "The source keeps no lifecycle state: an open record file is mapped to open, a retired one to state closed. Source keys wo, workspace, retired and removed_by are id, folder, the close time and the close actor. The source does not require the pushed state that the spec requires before a close. The test's placeholder time text is replaced by an ISO 8601 time. Line 51 asserts that no open record is left. retire_open_record_vanishes_after_save_dan2x has the same outcome, so there is no disagreement. Not marked pre_change: Designer-Dan names the join exit 6 and the manual folder removal as leaving, not this record rule.",
+    "also": [
+      {
+        "document": "dan-1x-handoff.txt",
+        "line": 1
+      }
+    ],
+    "spec": "SPEC v0.1 §5 rule 2"
+  }
+}

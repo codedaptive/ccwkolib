@@ -1,0 +1,75 @@
+{
+  "name": "repeated_join_refused",
+  "area": "known-failures",
+  "input": {
+    "operation": "join",
+    "record": {
+      "id": "wo-1",
+      "group": "app",
+      "goal": "goal",
+      "done_when": "done",
+      "folder": "folder-a",
+      "state": "joined",
+      "history": [
+        {
+          "transition": "cut",
+          "time": "2025-12-02T00:00:00Z",
+          "actor": "agent-a",
+          "evidence": {}
+        },
+        {
+          "transition": "join",
+          "time": "2025-12-02T00:01:00Z",
+          "actor": "agent-a",
+          "evidence": {
+            "joined_revision": "rev-b"
+          }
+        }
+      ]
+    },
+    "time": "2025-12-02T00:04:00Z",
+    "actor": "agent-a",
+    "evidence": {
+      "joined_revision": "rev-c"
+    }
+  },
+  "expected": {
+    "refused": {
+      "transition": "join",
+      "from": "joined"
+    },
+    "record": {
+      "id": "wo-1",
+      "group": "app",
+      "goal": "goal",
+      "done_when": "done",
+      "folder": "folder-a",
+      "state": "joined",
+      "history": [
+        {
+          "transition": "cut",
+          "time": "2025-12-02T00:00:00Z",
+          "actor": "agent-a",
+          "evidence": {}
+        },
+        {
+          "transition": "join",
+          "time": "2025-12-02T00:01:00Z",
+          "actor": "agent-a",
+          "evidence": {
+            "joined_revision": "rev-b"
+          }
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_land_folders_ccwuji_join.py",
+    "test": "test_rejoin_excludes_partner_history",
+    "line": 150,
+    "note": "The expected is the spec's target behaviour, not what the source or the cited test does. The cited test shows the source accepting a second join: for a record already joined it only works out which boundary to use (rows at lines 131-136). The record values are written for this fixture; the spec gives no refusal text, so none is expected.",
+    "spec": "SPEC v0.1 §4 rule 1"
+  }
+}

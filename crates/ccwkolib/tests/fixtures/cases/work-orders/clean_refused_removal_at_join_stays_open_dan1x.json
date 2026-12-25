@@ -1,0 +1,47 @@
+{
+  "name": "clean_refused_removal_at_join_stays_open_dan1x",
+  "area": "work-orders",
+  "input": {
+    "operation": "join",
+    "record": {
+      "id": "join-refused",
+      "group": "app",
+      "state": "cut"
+    },
+    "time": "2026-01-01T00:00:00Z",
+    "join_outcome": {
+      "status": "joined",
+      "warning": null
+    },
+    "caller_failure": "Permission denied"
+  },
+  "expected": {
+    "exit_code": 6,
+    "state": "joined",
+    "record_open": true,
+    "closed_record_exists": false,
+    "folder_present": true,
+    "kept": {
+      "reason_contains": [
+        "join-refused",
+        "Permission denied"
+      ]
+    },
+    "history": [
+      {
+        "transition": "join",
+        "time": "2026-01-01T00:00:00Z"
+      }
+    ]
+  },
+  "pre_change": true,
+  "provenance": {
+    "repo": "dan-1.x",
+    "commit": "91d8e7e9bc0cec4151fe0676a4356ac53277c7eb",
+    "path": "zone/tests/integration/test_land_folders_remove_joined.py",
+    "test": "TestJoinRemoval::test_join_removal",
+    "line": 91,
+    "note": "The join-refused row, the source of join exit 6. Line 79 asserts the exit code, line 80 the kept line, lines 83, 84 and 92 the records and the folder. The test's placeholder time text is replaced by an ISO 8601 time. The failure text is cut to its last part, since the rest is a version-control command. The order waits on a manual removal here; in the spec a kept folder still closes a pushed work order.",
+    "spec": "SPEC v0.1 §4 rule 2"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "name": "retire_close_with_kept_folder_still_closes_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "close",
+    "record": {
+      "id": "ticket",
+      "group": "app",
+      "folder": "ws"
+    },
+    "time": "2026-01-01T00:00:00Z",
+    "folder_outcome": {
+      "kept": [
+        "a.txt",
+        "notes"
+      ]
+    }
+  },
+  "expected": {
+    "record": {
+      "id": "ticket",
+      "group": "app",
+      "folder": "ws",
+      "state": "closed",
+      "history": [
+        {
+          "transition": "close",
+          "time": "2026-01-01T00:00:00Z",
+          "reason": "folder ws kept: not a checkout, holds more than generated caches: a.txt, notes"
+        }
+      ]
+    },
+    "open_record_exists": false
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "lib/dan/landing/folders/retirement.py",
+    "test": "_retire",
+    "line": 107,
+    "note": "Read from source lines 104-109, not from a test: no test in either snapshot reaches this branch, and the draft spec names it as the source of this case. Line 107 writes the one retired_reason text, kept here as reason with its structure unchanged: its version-control phrase is replaced by checkout and the folder path by ws. The entry names are examples. The source leaves the removing actor out, so a later removal can still be recorded. The target shape is SPEC §4's close evidence, kept with the entries that blocked it, not one text. The source keeps no lifecycle state: an open record file is mapped to open, a retired one to state closed.",
+    "also": [
+      {
+        "repo": "dan-1.x",
+        "commit": "91d8e7e9bc0cec4151fe0676a4356ac53277c7eb",
+        "path": "lib/dan/landing/folders/retirement.py",
+        "test": "_retire",
+        "line": 109
+      }
+    ],
+    "spec": "SPEC v0.1 §4 rule 2, close_with_kept_folder_still_closes"
+  }
+}

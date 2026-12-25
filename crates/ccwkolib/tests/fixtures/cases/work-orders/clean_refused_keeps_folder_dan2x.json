@@ -1,0 +1,42 @@
+{
+  "name": "clean_refused_keeps_folder_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "record_clean_result",
+    "record": {
+      "id": "work"
+    },
+    "clean": {
+      "ran": false,
+      "exit": null,
+      "bytes": 0,
+      "refused": "folder-work is not its own checkout"
+    }
+  },
+  "expected": {
+    "folder_may_be_removed": false,
+    "evidence": {
+      "clean": {
+        "ran": false,
+        "exit": null,
+        "bytes": 0,
+        "refused": "folder-work is not its own checkout"
+      }
+    },
+    "kept": {
+      "reason_contains": [
+        "make clean refused:",
+        "is not its own"
+      ]
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_land_folders_completion_clean.py",
+    "test": "test_completion_clean",
+    "line": 84,
+    "note": "Source key make_clean is the clean evidence; its command argument list is dropped as the caller's. The refusal's version-control wording is replaced by checkout and its folder path by folder-work; the parts kept in reason_contains are in the asserted text. Line 84 is the row's kept line, asserted at line 85; its advice to run a manual removal is dropped. Line 70 asserts the answer, line 73 the saved evidence.",
+    "spec": "SPEC v0.1 §4 rule 2"
+  }
+}

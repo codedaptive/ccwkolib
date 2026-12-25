@@ -1,0 +1,45 @@
+{
+  "name": "every_refusal_reported",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "check_need_paths",
+    "paths": [
+      "../x",
+      "a",
+      ".",
+      "b",
+      "a/"
+    ]
+  },
+  "expected": {
+    "result": {
+      "clean": [
+        "a",
+        "b"
+      ],
+      "refused": [
+        {
+          "path": "../x",
+          "reason_contains": [
+            "\"../x\""
+          ]
+        },
+        {
+          "path": ".",
+          "reason_contains": [
+            "the whole tree"
+          ]
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/wuji-types/src/folders/check_need_paths_tests.rs",
+    "test": "check_need_paths_cleans_dedupes_and_refuses_each",
+    "line": 15,
+    "note": "Shows that every refusal is reported beside the clean paths, in the order given.",
+    "spec": "SPEC v0.1 §6 rule 2"
+  }
+}

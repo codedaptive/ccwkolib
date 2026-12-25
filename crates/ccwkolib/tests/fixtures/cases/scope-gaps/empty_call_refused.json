@@ -1,0 +1,24 @@
+{
+  "name": "empty_call_refused",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "need_paths",
+    "paths": []
+  },
+  "expected": {
+    "refused": {
+      "reason_contains": [
+        "no path"
+      ]
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/folders/src/need/need_paths_tests.rs",
+    "test": "need_paths_cleans_dedupes_and_refuses",
+    "line": 13,
+    "note": "Shows the empty-call rule.",
+    "spec": "SPEC v0.1 §6 rule 2"
+  }
+}

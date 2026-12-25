@@ -1,0 +1,21 @@
+{
+  "name": "parent_component_refused",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "need_path",
+    "path": "../x"
+  },
+  "expected": {
+    "refused": {
+      "reason": "sparse path \"../x\" has a \".\", \"..\" or empty component"
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/wuji-types/src/folders/need_path_tests.rs",
+    "test": "a_sparse_paths_refusal_passes_through",
+    "line": 23,
+    "spec": "SPEC v0.1 §6 rule 1"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "need_already_recorded_adds_nothing",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "add_needed",
+    "record": {
+      "id": "rf2",
+      "group": "folders",
+      "declared_paths": [
+        "crates/folders"
+      ],
+      "needed_paths": [
+        "crates/store",
+        "crates/oplog"
+      ],
+      "parent": "wo-parent"
+    },
+    "path": "crates/oplog"
+  },
+  "expected": {
+    "result": null
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/folders/src/need/add_needed_tests.rs",
+    "test": "a_path_already_needed_answers_none",
+    "line": 37,
+    "note": "Mapped from the source names: work_order_paths to declared_paths, zone to group, request to work order. Dropped: the source record's kind and base (SPEC §3). The parent was a branch name, now the neutral id wo-parent. The source path's crate name is a product name, renamed to crates/store. A null result means no new record. The draft spec does not say whether a path needed again in a later call is appended again; this is the source's answer.",
+    "spec": "SPEC v0.1 §6 rule 3"
+  }
+}

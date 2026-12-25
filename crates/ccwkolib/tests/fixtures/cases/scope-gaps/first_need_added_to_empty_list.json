@@ -1,0 +1,33 @@
+{
+  "name": "first_need_added_to_empty_list",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "add_needed",
+    "record": {
+      "id": "rf2",
+      "group": "folders",
+      "declared_paths": [
+        "crates/folders"
+      ],
+      "needed_paths": [],
+      "parent": "wo-parent"
+    },
+    "path": "crates/store"
+  },
+  "expected": {
+    "result": {
+      "needed_paths": [
+        "crates/store"
+      ]
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/folders/src/need/add_needed_tests.rs",
+    "test": "the_first_needed_path_is_added_to_an_empty_list",
+    "line": 32,
+    "note": "Mapped from the source names: work_order_paths to declared_paths, zone to group, request to work order. Dropped: the source record's kind and base (SPEC §3). The parent was a branch name, now the neutral id wo-parent. The source path's crate name is a product name, renamed to crates/store.",
+    "spec": "SPEC v0.1 §6 rule 3"
+  }
+}

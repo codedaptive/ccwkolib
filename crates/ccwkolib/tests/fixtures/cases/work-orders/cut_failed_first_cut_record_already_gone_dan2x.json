@@ -1,0 +1,37 @@
+{
+  "name": "cut_failed_first_cut_record_already_gone_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "cut",
+    "id": "w",
+    "group": "app",
+    "stored": null,
+    "caller_failure": "add failed",
+    "folder_created": false,
+    "record_vanished": true
+  },
+  "expected": {
+    "error": {
+      "reason": "add failed"
+    },
+    "record": null
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_land_folders_wo_cut_folder.py",
+    "test": "test_add_failure_does_not_prepare",
+    "line": 60,
+    "note": "The record-gone row. Line 59 asserts the caller's own error comes back, line 60 that no record is left.",
+    "also": [
+      {
+        "repo": "dan-1.x",
+        "commit": "91d8e7e9bc0cec4151fe0676a4356ac53277c7eb",
+        "path": "zone/tests/integration/test_land_folders_wo_cut_folder.py",
+        "test": "test_add_failure_does_not_prepare",
+        "line": 69
+      }
+    ],
+    "spec": "SPEC v0.1 §5 rule 3"
+  }
+}

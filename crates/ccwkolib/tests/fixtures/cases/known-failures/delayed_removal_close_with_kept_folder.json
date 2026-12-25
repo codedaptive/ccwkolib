@@ -1,0 +1,133 @@
+{
+  "name": "delayed_removal_close_with_kept_folder",
+  "area": "known-failures",
+  "input": {
+    "operation": "close",
+    "record": {
+      "id": "wo-1",
+      "group": "app",
+      "goal": "goal",
+      "done_when": "done",
+      "folder": "folder-a",
+      "state": "pushed",
+      "history": [
+        {
+          "transition": "cut",
+          "time": "2025-12-02T00:00:00Z",
+          "actor": "agent-a",
+          "evidence": {}
+        },
+        {
+          "transition": "join",
+          "time": "2025-12-02T00:01:00Z",
+          "actor": "agent-a",
+          "evidence": {
+            "joined_revision": "rev-b"
+          }
+        },
+        {
+          "transition": "zone_test_pass",
+          "time": "2025-12-02T00:02:00Z",
+          "actor": "agent-a",
+          "evidence": {
+            "tested_revision": "rev-b"
+          }
+        },
+        {
+          "transition": "push_verified",
+          "time": "2025-12-02T00:03:00Z",
+          "actor": "agent-a",
+          "evidence": {
+            "pushed_revision": "rev-b",
+            "remote_revision": "rev-b"
+          }
+        }
+      ]
+    },
+    "time": "2025-12-02T00:04:00Z",
+    "actor": "agent-a",
+    "evidence": {
+      "folder_removal": {
+        "outcome": "kept",
+        "entries": [
+          "notes.txt"
+        ]
+      }
+    }
+  },
+  "expected": {
+    "result": {
+      "id": "wo-1",
+      "group": "app",
+      "goal": "goal",
+      "done_when": "done",
+      "folder": "folder-a",
+      "state": "closed",
+      "history": [
+        {
+          "transition": "cut",
+          "time": "2025-12-02T00:00:00Z",
+          "actor": "agent-a",
+          "evidence": {}
+        },
+        {
+          "transition": "join",
+          "time": "2025-12-02T00:01:00Z",
+          "actor": "agent-a",
+          "evidence": {
+            "joined_revision": "rev-b"
+          }
+        },
+        {
+          "transition": "zone_test_pass",
+          "time": "2025-12-02T00:02:00Z",
+          "actor": "agent-a",
+          "evidence": {
+            "tested_revision": "rev-b"
+          }
+        },
+        {
+          "transition": "push_verified",
+          "time": "2025-12-02T00:03:00Z",
+          "actor": "agent-a",
+          "evidence": {
+            "pushed_revision": "rev-b",
+            "remote_revision": "rev-b"
+          }
+        },
+        {
+          "transition": "close",
+          "time": "2025-12-02T00:04:00Z",
+          "actor": "agent-a",
+          "evidence": {
+            "folder_removal": {
+              "outcome": "kept",
+              "entries": [
+                "notes.txt"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_land_folders_zone_push.py",
+    "test": "test_land_zone",
+    "line": 141,
+    "note": "The expected is the spec's target behaviour, not what the source or the cited test does. In the cited test's remove-fails case the push is verified but the folder that could not be removed leaves its record live. Here the kept folder still closes the work order and the history names what was kept. The history holds no integration result, and close needs none. The handoffs say the manual folder removal goes when the automatic close ships. The spec's source for the kept folder is Dan 1.x lib/dan/landing/folders/retirement.py, _retire, line 109, which names the kept entries. The record values are written for this fixture.",
+    "also": [
+      {
+        "document": "designer-handoffs-1136.txt",
+        "line": 1
+      },
+      {
+        "document": "dan-1x-handoff.txt",
+        "line": 1
+      }
+    ],
+    "spec": "SPEC v0.1 §4 rule 2"
+  }
+}

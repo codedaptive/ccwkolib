@@ -1,0 +1,23 @@
+{
+  "name": "records_access_error_is_raised_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "read_record",
+    "default": {},
+    "store_failure": "the location cannot be read as a record"
+  },
+  "expected": {
+    "error": {
+      "kind": "access_error"
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_interrupted_work.py",
+    "test": "test_missing_record_default_does_not_hide_damage",
+    "line": 104,
+    "note": "The test reads a folder where a record is expected and asserts FileError; the default is not returned. The same rule in open_records (records.py lines 55-57) has no test in the snapshot.",
+    "spec": "SPEC v0.1 §5 rule 2, access_error_is_raised"
+  }
+}

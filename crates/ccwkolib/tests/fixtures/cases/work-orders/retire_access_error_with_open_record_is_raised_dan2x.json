@@ -1,0 +1,31 @@
+{
+  "name": "retire_access_error_with_open_record_is_raised_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "close",
+    "record": {
+      "id": "ticket",
+      "folder": "ws"
+    },
+    "actor": "zit",
+    "open_record_exists": true,
+    "store_failure": "permission error while removing the open record: denied"
+  },
+  "expected": {
+    "error": {
+      "kind": "access_error",
+      "reason_contains": [
+        "denied"
+      ]
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_land_folders_retire_request.py",
+    "test": "RetireRequestTests::test_permission_error_with_live_record_propagates",
+    "line": 57,
+    "note": "The source keeps no lifecycle state: an open record file is mapped to open, a retired one to state closed. Source keys wo, workspace, retired and removed_by are id, folder, the close time and the close actor. The source does not require the pushed state that the spec requires before a close. The test asserts the error only, not the records left behind. retire_access_error_with_open_record_is_raised_dan1x has the same outcome, so there is no disagreement.",
+    "spec": "SPEC v0.1 §5 rule 2, access_error_is_raised"
+  }
+}

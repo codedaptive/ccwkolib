@@ -1,0 +1,38 @@
+{
+  "name": "stopped_batch_message_is_error_message",
+  "area": "interrupted-recovery",
+  "input": {
+    "operation": "stopped_batch_message",
+    "stopped": {
+      "completed": [
+        {
+          "id": "op-1",
+          "kind": "land",
+          "actor": "agent-a",
+          "reason": "squash lands",
+          "time": "1970-01-01T00:00:07Z",
+          "phase": "done"
+        }
+      ],
+      "error": {
+        "kind": "unknown_op",
+        "id": "op-7",
+        "message": "cannot restore: op op-7 is not in the op log"
+      }
+    }
+  },
+  "expected": {
+    "message_contains": [
+      "cannot restore: op op-7 is not in the op log"
+    ]
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "d0152587d",
+    "path": "crates/wuji-types/src/recover_stopped_display_tests.rs",
+    "test": "recover_stopped_display_shows_the_error",
+    "line": 22,
+    "note": "The record's time was 7; its key, moves and result are version-control detail and are dropped. The test asserts the full display text: the error's own message followed by a version-control command hint. The hint is dropped here as a copy hazard (work order Corrections item 9), so the expected keeps only the error's own message.",
+    "spec": "SPEC v0.1 §5 rule 4"
+  }
+}

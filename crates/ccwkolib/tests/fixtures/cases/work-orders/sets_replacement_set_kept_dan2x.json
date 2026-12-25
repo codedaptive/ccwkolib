@@ -1,0 +1,56 @@
+{
+  "name": "sets_replacement_set_kept_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "set-end",
+    "name": "pair",
+    "original": {
+      "name": "pair",
+      "members": [
+        {
+          "group": "app",
+          "work_order": "W"
+        }
+      ],
+      "named_at": "2026-01-01T00:00:00Z"
+    },
+    "sets": [
+      {
+        "name": "pair",
+        "members": [
+          {
+            "group": "app",
+            "work_order": "W"
+          }
+        ],
+        "named_at": "2026-01-01T00:00:01Z"
+      }
+    ]
+  },
+  "expected": {
+    "result": {
+      "remaining_sets": [
+        {
+          "name": "pair",
+          "members": [
+            {
+              "group": "app",
+              "work_order": "W"
+            }
+          ],
+          "named_at": "2026-01-01T00:00:01Z"
+        }
+      ],
+      "message_contains": "kept the new set"
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_land_folders_end_set.py",
+    "test": "test_end_keeps_replacement_with_same_name",
+    "line": 67,
+    "note": "Set key becomes name; zone and wo become group and work_order. The named placeholders first and later become successive UTC seconds in named_at. The source test ends an existing set with one member and no squashed field. SPEC §8 rule 1 would refuse to name this set because it requires at least two members. Line 68 checks the message fragment. Related example: dan-1.x zone/tests/integration/test_land_folders_end_set.py:179.",
+    "spec": "SPEC v0.1 §8 rule 3"
+  }
+}

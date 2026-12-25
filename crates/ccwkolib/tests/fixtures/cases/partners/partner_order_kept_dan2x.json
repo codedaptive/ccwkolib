@@ -1,0 +1,63 @@
+{
+  "name": "partner_order_kept_dan2x",
+  "area": "partners",
+  "input": {
+    "operation": "zone_set",
+    "group": "app",
+    "sets": [
+      {
+        "name": "one",
+        "members": [
+          {
+            "group": "web",
+            "work_order": "WEB"
+          },
+          {
+            "group": "app",
+            "work_order": "APP"
+          },
+          {
+            "group": "core",
+            "work_order": "CORE"
+          }
+        ]
+      },
+      {
+        "name": "two",
+        "members": []
+      }
+    ]
+  },
+  "expected": {
+    "result": {
+      "name": "one",
+      "members": [
+        {
+          "group": "web",
+          "work_order": "WEB"
+        },
+        {
+          "group": "app",
+          "work_order": "APP"
+        },
+        {
+          "group": "core",
+          "work_order": "CORE"
+        }
+      ],
+      "partners": [
+        "web",
+        "core"
+      ]
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_publish_moves.py",
+    "test": "test_landing_set_keeps_partner_order",
+    "line": 140,
+    "note": "Set keys become name, zone and wo become group and work_order. The partners entries are group names only, each retaining just the group field of a SPEC §7 partner reference. Neither named nor squashed is in this example.",
+    "spec": "SPEC v0.1 §7 rule 2"
+  }
+}

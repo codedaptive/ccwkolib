@@ -1,0 +1,63 @@
+{
+  "name": "omitted_partner_revision_read_back",
+  "area": "known-failures",
+  "input": {
+    "operation": "cut_then_show",
+    "cut": {
+      "id": "pair",
+      "group": "corpus",
+      "goal": "goal",
+      "done_when": "done",
+      "partners": [
+        {
+          "group": "runtime",
+          "work_order": "first",
+          "observed_revision": "rev-p"
+        },
+        {
+          "group": "storage",
+          "work_order": null,
+          "observed_revision": "rev-q"
+        }
+      ],
+      "time": "2025-12-02T00:00:00Z",
+      "actor": "agent-a"
+    }
+  },
+  "expected": {
+    "result_includes": {
+      "id": "pair",
+      "group": "corpus",
+      "partners": [
+        {
+          "group": "runtime",
+          "work_order": "first",
+          "observed_revision": "rev-p"
+        },
+        {
+          "group": "storage",
+          "work_order": null,
+          "observed_revision": "rev-q"
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_cut_partners.py",
+    "test": "test_missing_partner_warns_once_via_newest_reachable_request",
+    "line": 43,
+    "note": "The expected is the spec's target behaviour, not what the source or the cited test does. The cited test shows the source finding an omitted partner afterwards from commit history; that omission computation is Dan's current behaviour, which SPEC §7 rule 1 gives to Wuji, so ccwkolib does not compute it. Here the revision observed at the cut is stored and read back unchanged, never reconstructed. The groups are renamed from product names; the observed revisions are written for this fixture, since the source record at line 32 holds partner names only.",
+    "also": [
+      {
+        "repo": "wuji",
+        "commit": "d0152587d",
+        "path": "crates/wuji-types/src/folders/request_partner.rs",
+        "test": "RequestPartner",
+        "line": 7
+      }
+    ],
+    "spec": "SPEC v0.1 §7"
+  }
+}

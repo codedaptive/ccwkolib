@@ -1,0 +1,32 @@
+{
+  "name": "repeated_refused_path_reported_once",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "check_need_paths",
+    "paths": [
+      "../x",
+      "../x"
+    ]
+  },
+  "expected": {
+    "result": {
+      "clean": [],
+      "refused": [
+        {
+          "path": "../x",
+          "reason_contains": [
+            "\"../x\""
+          ]
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/wuji-types/src/folders/check_need_paths_tests.rs",
+    "test": "check_need_paths_cleans_dedupes_and_refuses_each",
+    "line": 14,
+    "spec": "SPEC v0.1 §6 rule 2"
+  }
+}

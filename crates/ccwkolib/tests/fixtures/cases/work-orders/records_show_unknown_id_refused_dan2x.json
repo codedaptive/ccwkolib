@@ -1,0 +1,38 @@
+{
+  "name": "records_show_unknown_id_refused_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "show",
+    "id": "missing",
+    "store": [
+      {
+        "id": "ticket",
+        "seq": 2
+      }
+    ]
+  },
+  "expected": {
+    "refused": {
+      "exit_code": 5,
+      "reason": "unknown work order missing"
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/program/test_land_folders.py",
+    "test": "test_landing_team_contract",
+    "line": 82,
+    "note": "The test runs the real store and its in-memory stand-in and asserts the same refusal from both. Source key wo is id. Line 79 asserts the exit code.",
+    "also": [
+      {
+        "repo": "dan-1.x",
+        "commit": "91d8e7e9bc0cec4151fe0676a4356ac53277c7eb",
+        "path": "tests/program/test_land_folders.py",
+        "test": "test_landing_team_contract",
+        "line": 82
+      }
+    ],
+    "spec": "SPEC v0.1 §9a show_unknown_id_refused"
+  }
+}

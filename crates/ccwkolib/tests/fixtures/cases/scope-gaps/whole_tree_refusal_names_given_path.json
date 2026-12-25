@@ -1,0 +1,32 @@
+{
+  "name": "whole_tree_refusal_names_given_path",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "check_need_paths",
+    "paths": [
+      "./"
+    ]
+  },
+  "expected": {
+    "result": {
+      "clean": [],
+      "refused": [
+        {
+          "path": "./",
+          "reason_contains": [
+            "the whole tree",
+            "\"./\""
+          ]
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/wuji-types/src/folders/check_need_paths_tests.rs",
+    "test": "check_need_paths_cleans_dedupes_and_refuses_each",
+    "line": 10,
+    "spec": "SPEC v0.1 §6 rule 1"
+  }
+}

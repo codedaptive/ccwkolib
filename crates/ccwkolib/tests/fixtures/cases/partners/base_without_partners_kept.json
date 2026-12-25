@@ -1,0 +1,26 @@
+{
+  "name": "base_without_partners_kept",
+  "area": "partners",
+  "input": {
+    "operation": "recorded_base_of",
+    "base": {
+      "base": "rev-a",
+      "partners": []
+    }
+  },
+  "expected": {
+    "result": {
+      "base": "rev-a",
+      "partners": []
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "d0152587d",
+    "path": "crates/verbs/src/request_base/recorded_base_of_tests.rs",
+    "test": "recorded_base_of_cases",
+    "line": 15,
+    "note": "Partner fields mapped to SPEC §7: zone to group, request to work_order, tip to observed_revision. The source's 40-character object ids are replaced by opaque text.",
+    "spec": "SPEC v0.1 §7 rule 1"
+  }
+}

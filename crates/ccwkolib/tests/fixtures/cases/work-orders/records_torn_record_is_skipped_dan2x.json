@@ -1,0 +1,38 @@
+{
+  "name": "records_torn_record_is_skipped_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "list",
+    "store": [
+      {
+        "id": "live",
+        "content": "{\"id\": \"live\"}"
+      },
+      {
+        "id": "bad",
+        "content": "{"
+      },
+      {
+        "id": "vanished",
+        "listed": true,
+        "content": null
+      }
+    ]
+  },
+  "expected": {
+    "result": [
+      {
+        "id": "live"
+      }
+    ]
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_review_boundaries.py",
+    "test": "test_open_records_skips_invalid_retired_and_vanished_orders",
+    "line": 54,
+    "note": "Source key wo is id. content null is a record listed and gone before it is read. The retired record of the same assertion is in open_list_excludes_closed_dan2x. Dan 1.x records.py open_records is the same code with no test in the snapshot. The source function is open_records; the spec's operation is list.",
+    "spec": "SPEC v0.1 §5 rule 2, torn_record_is_skipped"
+  }
+}

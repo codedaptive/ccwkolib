@@ -1,0 +1,25 @@
+{
+  "name": "records_present_record_ignores_default_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "read_record",
+    "default": {},
+    "stored": {
+      "members": []
+    }
+  },
+  "expected": {
+    "result": {
+      "members": []
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_interrupted_work.py",
+    "test": "test_missing_record_default_does_not_hide_damage",
+    "line": 100,
+    "note": "The default is used only when the record is absent.",
+    "spec": "SPEC v0.1 §5 rule 2"
+  }
+}

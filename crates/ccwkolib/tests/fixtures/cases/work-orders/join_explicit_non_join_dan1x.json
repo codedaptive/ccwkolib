@@ -1,0 +1,23 @@
+{
+  "name": "join_explicit_non_join_dan1x",
+  "area": "work-orders",
+  "input": {
+    "operation": "join",
+    "record": { "id": "wo1", "group": "app", "partners": [] },
+    "join_outcome": { "status": "not-joined", "conflicts": {}, "warning": null }
+  },
+  "expected": {
+    "refused": {
+      "exit_code": 1,
+      "reason_contains": ["not-joined", "conflicts", "{}"]
+    }
+  },
+  "provenance": {
+    "repo": "dan-1.x",
+    "commit": "91d8e7e9bc0cec4151fe0676a4356ac53277c7eb",
+    "path": "zone/tests/integration/test_land_folders_ccwuji_join.py",
+    "test": "test_join_names_reason",
+    "line": 166,
+    "note": "Explicit non-join row; lines 185–187 assert exit and diagnostic tokens. wo and zone become id and group. Omitted tool-specific token and folder details. This row does not require an ancestry check."
+  }
+}

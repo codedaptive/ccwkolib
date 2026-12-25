@@ -1,0 +1,35 @@
+{
+  "name": "torn_base_before_unreadable",
+  "area": "partners",
+  "input": {
+    "operation": "recorded_base",
+    "outcome": {
+      "kind": "join",
+      "phase": "done",
+      "values": [
+        {
+          "name": "base_before",
+          "text": "{\"base\""
+        },
+        {
+          "name": "base_after",
+          "text": "{\"base\":\"rev-2\",\"partners\":[{\"group\":\"east\",\"observed_revision\":\"rev-3\"}]}"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "unreadable": {
+      "reason": "base_before: the text ends before the base is complete"
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "d0152587d",
+    "path": "crates/wuji-types/src/join/recorded_base_tests.rs",
+    "test": "recorded_base_reads_the_two_values_of_a_join_op",
+    "line": 80,
+    "note": "Partner fields mapped to SPEC §7: zone to group, request to work_order, tip to observed_revision. The source's 40-character object ids are replaced by opaque text. The source's two join kinds are reduced to join and any other kind to other. Dropped: op id, key, actor, reason, time and moves. A partner text without work_order reads as null.",
+    "spec": "SPEC v0.1 §7 rule 1"
+  }
+}

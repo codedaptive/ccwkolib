@@ -1,0 +1,37 @@
+{
+  "name": "membership_missing_partner_warns_once_dan2x",
+  "area": "work-orders",
+  "owner": "wuji",
+  "input": {
+    "operation": "warn_missing_partners",
+    "group": "corpus",
+    "named": [{ "group": "storage", "work_order": "now" }],
+    "unpublished": [
+      { "work_order": "pair", "observed_revision": "rev-b" },
+      { "work_order": "pair", "observed_revision": "rev-a" }
+    ],
+    "records": [
+      {
+        "id": "pair",
+        "group": "corpus",
+        "state": "joined",
+        "partners": [
+          { "group": "runtime", "work_order": "first" },
+          { "group": "storage" }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "warnings": ["corpus's head needs runtime's commits (via rev-b)"]
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_cut_partners.py",
+    "test": "test_missing_partner_warns_once_via_newest_reachable_request",
+    "line": 43,
+    "note": "Live row. zone, wo and joined become group, id and state. Source groups renamed to corpus, runtime and storage. Partner words supply identities only. Dan currently computes omissions from request history to issue this warning. SPEC §7 rule 1 assigns that computation to Wuji. ccwkolib stores observed partners and does not compute omissions. The caller provides unpublished requests newest first; the first and second revisions are rev-a and rev-b instead of abbreviated hashes. Omitted unrelated history, branch prefix and command advice."
+  },
+  "disagreement": "warn_missing_partners"
+}

@@ -1,0 +1,43 @@
+{
+  "name": "join_refuses_ended_set_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "join",
+    "record": {
+      "id": "wo1",
+      "group": "app",
+      "partners": [
+        {
+          "group": "web"
+        }
+      ]
+    },
+    "initial_set": {
+      "name": "set1",
+      "members": [
+        {
+          "group": "app",
+          "work_order": "wo1"
+        },
+        {
+          "group": "web",
+          "work_order": "wo1"
+        }
+      ]
+    },
+    "current_set": null
+  },
+  "expected": {
+    "refused": {
+      "exit_code": 3
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_land_folders_ccwuji_join.py",
+    "test": "test_join_lock_order",
+    "line": 32,
+    "note": "Ended row. zone and wo map to group and work_order (id on the record). The partner names only a group. Lines 47–50 use wo1 for every member. Lines 67–68 clear the set; line 110 checks the exit. Omitted paths, lock order and tool calls. Related example: dan-1.x zone/tests/integration/test_land_folders_ccwuji_join.py:67."
+  }
+}

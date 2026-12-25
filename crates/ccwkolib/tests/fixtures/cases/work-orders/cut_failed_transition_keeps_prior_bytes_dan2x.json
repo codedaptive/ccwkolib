@@ -1,0 +1,38 @@
+{
+  "name": "cut_failed_transition_keeps_prior_bytes_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "cut",
+    "id": "w",
+    "group": "app",
+    "stored_bytes": " { \"prior\" : true }\n",
+    "caller_failure": "add refused",
+    "folder_created": false
+  },
+  "expected": {
+    "error": {
+      "reason_contains": [
+        "add refused"
+      ]
+    },
+    "stored_bytes": " { \"prior\" : true }\n"
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_land_folders_wo_cut_folder.py",
+    "test": "test_add_failure_restores_exact_prior_bytes",
+    "line": 113,
+    "note": "The folder could not be made, so the record from before the cut is back byte for byte, odd spacing included.",
+    "also": [
+      {
+        "repo": "dan-1.x",
+        "commit": "91d8e7e9bc0cec4151fe0676a4356ac53277c7eb",
+        "path": "zone/tests/integration/test_land_folders_wo_cut_folder.py",
+        "test": "test_add_failure_restores_exact_prior_bytes",
+        "line": 122
+      }
+    ],
+    "spec": "SPEC v0.1 §5 rule 3, failed_transition_keeps_prior_bytes"
+  }
+}

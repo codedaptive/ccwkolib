@@ -1,0 +1,28 @@
+{
+  "name": "need_call_with_refused_path_is_refused",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "need_paths",
+    "paths": [
+      "a",
+      "../x",
+      "b"
+    ]
+  },
+  "expected": {
+    "refused": {
+      "reason_contains": [
+        "\"../x\""
+      ]
+    }
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/folders/src/need/need_paths_tests.rs",
+    "test": "need_paths_cleans_dedupes_and_refuses",
+    "line": 14,
+    "note": "Shows that one refused path refuses the whole call and is named. The source function returns only its first refusal; SPEC §6 rule 2 reports every refusal, which every_refusal_reported shows.",
+    "spec": "SPEC v0.1 §6 rule 2"
+  }
+}

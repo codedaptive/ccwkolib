@@ -1,0 +1,30 @@
+{
+  "name": "retire_second_close_keeps_saved_record_dan2x",
+  "area": "work-orders",
+  "input": {
+    "operation": "close",
+    "record": {
+      "id": "ticket",
+      "folder": "ws"
+    },
+    "actor": "zit",
+    "open_record_exists": false,
+    "closed_record_bytes": "{ \"previous\": \"record\" }\n"
+  },
+  "expected": {
+    "closed_record_bytes": "{ \"previous\": \"record\" }\n",
+    "record": {
+      "id": "ticket",
+      "folder": "ws"
+    }
+  },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_land_folders_retire_request.py",
+    "test": "RetireRequestTests::test_second_retire_keeps_existing_record_and_input",
+    "line": 33,
+    "note": "The source keeps no lifecycle state: an open record file is mapped to open, a retired one to state closed. Source keys wo, workspace, retired and removed_by are id, folder, the close time and the close actor. The source does not require the pushed state that the spec requires before a close. Line 33 asserts the saved bytes, line 34 that the caller's record is left as it came. The printed notice names the source's file and is left out. retire_second_close_keeps_saved_record_dan1x has the same outcome, so there is no disagreement.",
+    "spec": "SPEC v0.1 §4 second_close_keeps_saved_record"
+  }
+}

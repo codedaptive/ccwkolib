@@ -1,0 +1,51 @@
+{
+  "name": "membership_named_unjoined_foreign_published_silent_dan2x",
+  "area": "work-orders",
+  "owner": "wuji",
+  "input": {
+    "operation": "warn_missing_partners",
+    "group": "corpus",
+    "named": [{ "group": "runtime", "work_order": "request" }],
+    "unpublished": [
+      { "work_order": "pair" },
+      { "work_order": "pending" },
+      { "work_order": "wrong" }
+    ],
+    "published": [{ "work_order": "old" }],
+    "records": [
+      {
+        "id": "pair",
+        "group": "corpus",
+        "state": "joined",
+        "partners": [{ "group": "runtime", "work_order": "work" }]
+      },
+      {
+        "id": "wrong",
+        "group": "Other",
+        "state": "joined",
+        "partners": [{ "group": "storage" }]
+      },
+      {
+        "id": "pending",
+        "group": "corpus",
+        "state": "cut",
+        "partners": [{ "group": "storage" }]
+      },
+      {
+        "id": "old",
+        "group": "corpus",
+        "state": "joined",
+        "partners": [{ "group": "storage" }]
+      }
+    ]
+  },
+  "expected": { "warnings": [] },
+  "provenance": {
+    "repo": "dan-2.x",
+    "commit": "70f2c0d9435347aae984f83eec811cb3346ec3f0",
+    "path": "tests/unit/test_landing_cut_partners.py",
+    "test": "test_named_unjoined_foreign_or_published_partners_are_silent",
+    "line": 55,
+    "note": "Request-qualified named row. zone, wo and joined map to group, id and state. Source groups renamed to corpus, runtime and storage. Partner words are identities only. Dan currently checks request history for omissions and issues no warning here. SPEC §7 rule 1 assigns that computation to Wuji. ccwkolib stores observed partners and does not compute omissions. Publication and request names are supplied as data, including old from lines 21–24. Only the absence of warnings is retained."
+  }
+}

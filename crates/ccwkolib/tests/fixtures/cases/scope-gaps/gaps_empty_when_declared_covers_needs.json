@@ -1,0 +1,29 @@
+{
+  "name": "gaps_empty_when_declared_covers_needs",
+  "area": "scope-gaps",
+  "input": {
+    "operation": "gaps",
+    "record": {
+      "group": "folders",
+      "declared_paths": [
+        "crates/folders",
+        "Cargo.toml"
+      ],
+      "needed_paths": [
+        "Cargo.toml"
+      ]
+    }
+  },
+  "expected": {
+    "result": []
+  },
+  "provenance": {
+    "repo": "wuji",
+    "commit": "f881eadc5",
+    "path": "crates/wuji-types/src/folders/gaps_tests.rs",
+    "test": "needed_paths_the_work_order_covers_are_no_gaps",
+    "line": 26,
+    "note": "Mapped from the source names: work_order_paths to declared_paths, zone to group, request to work order. Dropped: the source record's kind and base (SPEC §3).",
+    "spec": "SPEC v0.1 §6 rule 4"
+  }
+}
