@@ -1,17 +1,12 @@
 use super::{check_paths, need_path, NeedEntry};
-use crate::lifecycle::{Refusal, Report, WorkOrder};
+use crate::lifecycle::{require_report, Refusal, Report, WorkOrder};
 
 pub fn add_needs(
     order: &WorkOrder,
     paths: &[String],
     report: &Report,
 ) -> Result<WorkOrder, Refusal> {
-    if report.at.trim().is_empty() || report.actor.trim().is_empty() {
-        return Err(Refusal {
-            rule: "evidence-missing".to_string(),
-            reason: "a need names its time and its actor".to_string(),
-        });
-    }
+    require_report(report)?;
     if paths.is_empty() {
         return Err(Refusal {
             rule: "no-paths".to_string(),

@@ -31,6 +31,10 @@ Source names map to these spec keys in the fixtures.
 
 In set records, `partners` holds group names only: the spec partner reduced to its group. In scope gaps, `needed_paths` stands for the paths of the spec's `needs` entries (spec section 3); the source tests carry no time or actor for them. Need lines and need entries carry only `time`, `path` and `actor` (spec section 6 rule 3); the source's `zone`, `request` and `gap` are dropped from them.
 
+`need_already_recorded_adds_nothing` retains its source expectation, but the library test expects the existing need plus the repeated entry: spec section 6 rule 3 makes needs append-only. `need_call_names_first_refused_path` retains the source's first-refusal expectation; the library test checks both refused paths, as required by section 6 rule 2.
+
+The six `cut_refuses_goal_*` and `cut_refuses_done_when_*` fixtures check `missing-goal-or-done` and no returned record; their Dan exit codes, command wording and folder creation are outside the library.
+
 ## Sources
 
 | Source | Commit |
@@ -383,8 +387,9 @@ In the Dan 2.x landing CONDITIONS files, 27 unresolved references = 6 missing te
 
 ## Notes for a library author
 
-- Two exact refusal texts (the `sparse path ...` ones) are Wuji's wording; match them exactly.
-- `clean_failure_leaves_order_open_dan2x` shows Dan 2.x leaving an order open after a failed clean.
+- The two `sparse path ...` refusal texts are Wuji's wording. The library names the given path and the violated rule in its own words, and the driver checks those rather than Wuji's wording.
+- `clean_failure_leaves_order_open_dan2x` shows Dan 2.x leaving an order open after a failed clean; spec section 4 rule 2 rejects that outcome and `apply_tests::failed_clean_still_closes_with_evidence` checks the library's close with failure evidence.
+- `cut_partner_conflict_leaves_no_record_dan2x` tests conflict execution, which belongs to Wuji under spec section 1.
 - `folder_remove_backup` is not a clean pair: the folder is present in the 2.x case and absent in the 1.x case. 1.x has a local backup step, 2.x only a remote checkpoint. The only 1.x test that reaches a backup goes through an absent module.
 - 9 fixtures have an empty `reason_contains`: their tests assert only the refusal.
 - The six `membership_` fixtures pin a warning Dan computes from request history. That omission computation is Dan's current behaviour, which spec section 7 rule 1 gives to Wuji, so they carry `"owner": "wuji"` and a ccwkolib suite skips them. ccwkolib stores observed partners only; `known-failures/omitted_partner_revision_read_back` shows that target, backed by the same source test.

@@ -1,6 +1,7 @@
 mod apply;
 mod cut;
 mod cut_request;
+mod evidence_missing;
 mod history_entry;
 mod history_event;
 mod open_failures;
@@ -10,6 +11,7 @@ mod record_failed_landing;
 mod refusal;
 mod removal;
 mod report;
+mod require_report;
 mod state;
 mod step;
 mod test_outcome;
@@ -20,7 +22,11 @@ mod apply_tests;
 #[cfg(test)]
 mod cut_tests;
 #[cfg(test)]
+mod evidence_missing_tests;
+#[cfg(test)]
 mod open_failures_tests;
+#[cfg(test)]
+mod require_report_tests;
 
 pub use apply::apply;
 pub use cut::cut;
@@ -38,3 +44,6 @@ pub use state::State;
 pub use step::Step;
 pub use test_outcome::TestOutcome;
 pub use work_order::WorkOrder;
+
+pub(crate) use evidence_missing::evidence_missing;
+pub(crate) use require_report::require_report;

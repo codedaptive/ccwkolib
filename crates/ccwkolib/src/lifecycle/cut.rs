@@ -1,6 +1,6 @@
 use super::{
-    CutRequest, HistoryEntry, HistoryEvent, Partner, Priority, Refusal, Report, State, Step,
-    WorkOrder,
+    require_report, CutRequest, HistoryEntry, HistoryEvent, Partner, Priority, Refusal, Report,
+    State, Step, WorkOrder,
 };
 use crate::scope::{check_paths, clean_path};
 
@@ -9,9 +9,7 @@ pub fn cut(
     request: CutRequest,
     report: Report,
 ) -> Result<WorkOrder, Refusal> {
-    if report.at.trim().is_empty() || report.actor.trim().is_empty() {
-        return Err(refusal("evidence-missing", "the report has no time or no actor"));
-    }
+    require_report(&report)?;
     let goal = required_text(request.goal, "goal")?;
     let done_when = required_text(request.done_when, "done_when")?;
     if existing.iter().any(|order| order.id == request.id) {

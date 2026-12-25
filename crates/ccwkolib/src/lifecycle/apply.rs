@@ -1,12 +1,10 @@
 use super::{
-    HistoryEntry, HistoryEvent, Priority, Refusal, Removal, Report, State, Step, TestOutcome,
-    WorkOrder,
+    evidence_missing, require_report, HistoryEntry, HistoryEvent, Priority, Refusal, Removal,
+    Report, State, Step, TestOutcome, WorkOrder,
 };
 
 pub fn apply(order: &WorkOrder, step: Step, report: Report) -> Result<WorkOrder, Refusal> {
-    if blank(&report.at) || blank(&report.actor) {
-        return Err(evidence_missing("the report has no time or no actor"));
-    }
+    require_report(&report)?;
     let state = next_state(order, &step)?;
     if let Some(reason) = evidence_gap(order, &step) {
         return Err(evidence_missing(reason));
@@ -88,13 +86,6 @@ fn step_name(step: &Step) -> &'static str {
         Step::PushVerified { .. } => "push_verified",
         Step::Close { .. } => "close",
         Step::Withdraw { .. } => "withdraw",
-    }
-}
-
-fn evidence_missing(reason: &str) -> Refusal {
-    Refusal {
-        rule: "evidence-missing".to_string(),
-        reason: reason.to_string(),
     }
 }
 

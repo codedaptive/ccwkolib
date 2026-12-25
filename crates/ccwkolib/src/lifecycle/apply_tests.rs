@@ -21,9 +21,7 @@ fn second_join_is_refused() {
     input.history.push(HistoryEntry { at: "earlier".into(), actor: "other".into(),
         event: HistoryEvent::Step(Step::Join { revision: "rev".into() }),
         priority: Priority::Routine, evidence: vec![] });
-    let saved = input.clone();
     assert_eq!(apply(&input, Step::Join { revision: "rev".into() }, report()).unwrap_err().rule, "already-joined");
-    assert_eq!(input, saved);
 }
 
 #[test]
@@ -79,9 +77,7 @@ fn failed_clean_still_closes_with_evidence() {
 #[test]
 fn second_close_keeps_saved_record() {
     let input = order(State::Closed);
-    let saved = input.clone();
     assert_eq!(apply(&input, Step::Close { removal: Removal::Removed }, report()).unwrap_err().rule, "transition-not-allowed");
-    assert_eq!(input, saved);
 }
 
 #[test]

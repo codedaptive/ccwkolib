@@ -22,10 +22,10 @@ The lifecycle and scope tests listed here are ports or adaptations of the cited 
 | `dedupe_keeps_first_and_order` | `src/scope/check_paths_tests.rs` | Wuji | `f881eadc5` | `crates/wuji-types/src/folders/check_need_paths.rs` | |
 | `empty_call_refused` | `src/scope/check_paths_tests.rs` | Wuji | `f881eadc5` | `crates/wuji-types/src/folders/check_need_paths.rs` | |
 | `every_refusal_reported` | `src/scope/check_paths_tests.rs` | Wuji | `f881eadc5` | `crates/wuji-types/src/folders/check_need_paths.rs` | |
-| `gaps_exclude_declared` | `src/scope/gaps_tests.rs` | Wuji | `f881eadc5` | `crates/wuji-types/src/folders/gaps.rs` | |
-| `gaps_keep_need_order` | `src/scope/gaps_tests.rs` | Wuji | `f881eadc5` | `crates/wuji-types/src/folders/gaps.rs` | |
+| `gaps_exclude_declared` | `src/scope/gaps_tests.rs` | Wuji | `f881eadc5` | `crates/wuji-types/src/folders/gaps_tests.rs::only_the_needed_paths_outside_the_work_order_are_gaps` | |
+| `gaps_keep_need_order` | `src/scope/gaps_tests.rs` | Wuji | `f881eadc5` | `crates/wuji-types/src/folders/gaps_tests.rs::gaps_keep_needed_paths_order` | |
 | `gaps_list_repeat_need_once` | `src/scope/gaps_tests.rs` | Wuji | `f881eadc5` | `crates/wuji-types/src/folders/gaps.rs` | Each path appears once at its first need (SPEC §6 rule 4). |
-| `need_on_declared_path_is_kept` | `src/scope/add_needs_tests.rs` | Wuji | `f881eadc5` | `crates/folders/src/need/add_needed_tests.rs:36` | Appends where Wuji skips (SPEC §6 rule 3). |
-| `repeat_need_is_appended` | `src/scope/add_needs_tests.rs` | Wuji | `f881eadc5` | `crates/folders/src/need/add_needed.rs` | Wuji `need_already_recorded_adds_nothing` not carried over. |
+| `need_on_declared_path_is_kept` | `src/scope/add_needs_tests.rs` | Wuji | `f881eadc5` | `crates/folders/src/need/add_needed_tests.rs::a_work_order_path_not_yet_needed_is_still_added` | |
+| `repeat_need_is_appended` | `src/scope/add_needs_tests.rs` | Wuji | `f881eadc5` | `crates/folders/src/need/add_needed_tests.rs::a_path_already_needed_answers_none` | Wuji returns None; we append (SPEC §6 rule 3). |
 | `need_line_round_trip` | `tests/need_line_round_trip.rs` | Wuji | `f881eadc5` | `crates/folders/src/need/encode_need_line.rs` | |
 | `torn_need_line_counted` | `src/scope/parse_need_log_tests.rs` | Wuji | `f881eadc5` | `crates/folders/src/need/parse_need_log.rs` | |
