@@ -68,6 +68,10 @@ is time order. A caller-reported time in any other form is refused with `bad-tim
 `evidence-missing`. Test cases: `time_in_fixed_form_accepted`, `fractional_or_offset_time_refused`,
 `blank_time_is_evidence_missing`.
 
+The current report validator checks the fixed byte layout and numeric ranges for month, day, hour, minute and second,
+but does not check calendar validity: for example, it accepts `2026-02-30T12:00:00Z`. A blank time or actor is
+refused before the time-format check.
+
 ## 4. Lifecycle
 
 States: `cut`, `joined`, `zone_tested`, `pushed`, `closed`, `withdrawn`.
