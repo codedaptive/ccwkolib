@@ -1,0 +1,229 @@
+---
+version: v0.1
+status: draft
+owner: Ccwkolib-Designer
+---
+
+# ccwkolib specification
+
+ccwkolib keeps one authoritative record of each work order: its identity, its declared and discovered scope, its
+partners, its landing-set membership, and the transitions that have actually happened to it. Dan 1.x and Dan 2.x are
+its required consumers. It records verified outcomes. It does not schedule, decide, run tools, or touch version
+control.
+
+Sections marked **OPEN** wait on a ruling. Everything else is decided by this draft and by `team/MISSION.md`.
+
+## 1. Boundaries
+
+| Owner | Owns | Never in ccwkolib |
+|---|---|---|
+| ccwkolib | Work-order identity, record, lifecycle state and history, scope and gaps, partners as data, landing-set membership, evidence links, the store contract | |
+| Dan 1.x / 2.x | Scheduling, people, whether to combine work, cut/join/close execution, zone tests, push and read-back, squash, land, publish, hotfix, promote, findings and reviews | Policy, workflow execution |
+| Wuji | Checkouts, sparse paths, ancestry and reachability, save, conflicts, joins, push, op log, undo, repository recovery | Git types (`Oid`), ref names, trailers, sparse-checkout rules |
+| Jin / Ting | Test selection, code intelligence | Receipts, covers, overlap queries |
+
+Release-line ownership is undecided and stays with Wuji until Bob rules. This spec says nothing about it.
+
+Revisions, branches and change ids enter ccwkolib only as opaque text the caller observed. ccwkolib never checks
+them against a repository.
+
+## 2. Optional use (dark by default)
+
+1. **Compiled out.** Every non-Dan consumer builds and behaves the same without ccwkolib.
+2. **Compiled in, off (the default).** No configuration is required, no store is created or opened, no service is
+   contacted, no credentials are read, and no work-order terms appear in the host's output. Every entry point
+   returns "disabled" without side effects.
+3. **Enabled.** Only by explicit configuration naming the store.
+
+One isolated example demonstrates all three. It changes no other tool.
+
+Test cases: `disabled_entry_points_touch_no_store`, `disabled_needs_no_configuration`,
+`enabled_requires_explicit_store`, `example_compiled_out_off_and_on`.
+
+## 3. The work-order record
+
+| Field | Meaning | Source |
+|---|---|---|
+| `id` | Work-order identity, unique in the store, independent of any branch or folder | Dan `wo`; Wuji `request` |
+| `group` | Caller-defined grouping (Dan: the zone). No fixed hierarchy. | Dan `zone`; Wuji `zone` |
+| `parent` | Optional link to another work order | Wuji `FolderRecord.parent` |
+| `attempt_of` | Optional link to the work order this one retries | Wuji folders attempts (d0152587d, pending read) |
+| `goal`, `done_when` | The cut's goal and completion condition | Dan 2.x SPEC v5.5 §4 |
+| `declared_paths` | Scope declared at the cut | Wuji `work_order_paths` |
+| `needs` | Append-only discovered-scope entries (§6) | Wuji `NeedRecord`, need log |
+| `partners` | Partner references (§7) | Wuji `RequestPartner`; Dan `partners` |
+| `folder` | Opaque reference to the caller's checkout, if any | Dan `tree` / `workspace` |
+| `state` | Current lifecycle state (§4) | replaces Dan's implicit keys |
+| `history` | Ordered transitions (§4), each with time, actor and evidence | Dan `retired`, `removed_by`, `folder_removed` |
+| `evidence` | Links to results the caller verified (test run, push read-back, review) | Dan 2.x `records/`; Wuji `land/evidence` |
+
+Dropped from the sources: Wuji `FolderRecord.base` and `kind` (Git and checkout), the stored `NeedRecord.gap`
+boolean (derived, §6), Dan's `v55_set`, `merge_parents`, `held` as a record key (Dan's queue policy), and the
+`.landed.json` / `.retired.json` file-name convention (state lives in `state`).
+
+Times are ISO 8601 UTC text.
+
+## 4. Lifecycle
+
+States: `cut`, `joined`, `zone_tested`, `pushed`, `closed`, `withdrawn`.
+
+| Transition | From | Requires (caller-verified evidence) |
+|---|---|---|
+| cut | (none) | goal and done_when present |
+| join | cut | the join outcome the caller observed |
+| zone_test_pass | joined | a passing zone-test result for the joined revision |
+| push_verified | zone_tested | the pushed revision and the matching remote revision read back |
+| close | pushed | folder removal outcome (`removed`, or `kept` with the entries that blocked it) |
+| withdraw | cut, joined | reason and actor |
+
+Rules:
+1. A transition not in the table is refused, and the record is unchanged. A second `join` on a joined work order is
+   refused at the record. This is the repeated-join fix.
+2. `close` follows `push_verified` immediately, never waits for integration, and is the only way to `closed`. A kept
+   folder still closes the work order; the history names what was kept. Nothing waits on a manual removal.
+   This is the delayed-removal fix.
+3. A fix after `closed` is a new work order.
+4. A failed landing reported by the caller is recorded as a priority-one event in history and returned by the
+   open-failures query.
+5. A closed or withdrawn record stays readable. A recut reads its predecessor's partners from it.
+
+Test cases, with their source:
+- `second_join_is_refused` (Dan 1.x patrol vs 2.x patrol divergence, `lib/dan/patrol/work_order_records.py`)
+- `join_keeps_record_in_place` (Dan 2.x folders: "Join leaves the request folder and its record in place",
+  `test_land_folders_remove_joined.py::test_join_keeps_folder`)
+- `close_requires_push_read_back` (Dan 2.x folders: "A passing zone removes its joined folders only after pushing
+  its commit and reading back the matching remote SHA", `test_land_folders_zone_push.py::test_land_zone`)
+- `close_with_kept_folder_still_closes` (Dan 1.x `retirement.py::_retire` kept-folder branch)
+- `second_close_keeps_saved_record` (Dan 2.x folders: "A second retirement keeps the saved record",
+  `test_land_folders_retire_request.py::test_second_retire_keeps_existing_record_and_input`)
+- `cut_refuses_missing_goal_or_done` (Dan 2.x wo_trees, `test_landing_request_guards.py::test_missing_metadata_precedes_folder_creation`)
+- `recut_cannot_replace_record` (Dan 2.x wo_trees, `test_landing_request_guards.py::test_recut_cannot_replace_or_move_a_folder`)
+- `recut_reads_predecessor_partners` (Dan 2.x `membership.py::_cut_partners`)
+- `failed_landing_is_priority_one`
+
+## 5. Store contract
+
+One interface; implementations behind it: an atomic-file store and an in-memory stand-in. One contract test suite
+runs against both.
+
+1. A write replaces the whole record atomically: a reader sees the old record or the new one.
+   (Dan 1.x/2.x `records.py::save_record`)
+2. A read skips a record that vanished or is torn, and raises any other access error.
+   (Dan `records.py::open_records`; Dan 2.x folders: "Cleanup skips torn or vanished records and propagates access
+   errors")
+3. A failed transition leaves the prior record byte for byte. (Dan 2.x folders:
+   `test_land_folders_wo_cut_folder.py::test_add_failure_restores_exact_prior_bytes`;
+   `test_landing_interrupted_work.py::test_retirement_saves_before_removing_live_record`)
+4. A batch write that stops returns the records it completed together with the error. (Wuji
+   `crates/wuji-types/src/recover_stopped.rs` at d0152587d, `RecoverStopped { closed, error }`)
+5. Concurrency: **OPEN** (§11).
+
+Test cases: `write_is_atomic`, `torn_record_is_skipped`, `access_error_is_raised`,
+`failed_transition_keeps_prior_bytes`, `stopped_batch_returns_completed`.
+
+## 6. Scope and gaps
+
+1. A declared or needed path is clean relative text: trailing slash removed; `.`, `..`, empty components and line
+   breaks refused; the whole tree (`.`) refused as a need; dot-names such as `.github` kept.
+2. Paths in one call are deduplicated after cleaning, first occurrence kept, order given kept. An empty call is
+   refused. All refusals are reported, not only the first.
+3. A need entry records time, path and actor. It is appended even when the declared scope covers the path.
+4. Gaps are derived at read time: needed paths not in the declared paths, in need order. Nothing stores a gap flag.
+5. The need log reads one JSON object per line; a torn or malformed line is counted as unreadable and the rest
+   read.
+
+Source: Wuji f881eadc5 `crates/wuji-types/src/folders/{need_path,check_need_paths,gaps}.rs`,
+`crates/folders/src/need/{need_paths,add_needed,need_record_for,encode_need_line,parse_need_log}.rs`. The one rule
+replaces Wuji's two gap computations and its two ordering rules.
+
+Test cases (ported from the Wuji tests of the same files): `clean_path_as_is`, `trailing_slash_removed`,
+`line_break_refused`, `parent_component_refused`, `whole_tree_refused`, `dot_name_kept`,
+`dedupe_keeps_first_and_order`, `empty_call_refused`, `every_refusal_reported`, `gaps_exclude_declared`,
+`gaps_keep_need_order`, `need_on_declared_path_is_kept`, `need_line_round_trip`, `torn_need_line_counted`.
+
+## 7. Partners
+
+A partner reference is `{group, work_order (optional), observed_revision (text)}`.
+
+1. ccwkolib stores what the caller observed at cut or join. It does not check reachability, compute omissions, or
+   replay anything; those are Wuji's.
+2. Partner order is kept as given.
+3. A partner cut records the observed partner merge as both the base and the group boundary.
+
+Source: Wuji d0152587d `crates/wuji-types/src/folders/{request_partner,recorded_base}.rs`; behaviour reference only
+`crates/join/src/{cut_partner_side,read_sides}.rs`. Dan 2.x folders conditions.
+
+Test cases: `partner_order_kept` (`test_landing_publish_moves.py::test_landing_set_keeps_partner_order`),
+`partner_merge_is_base_and_boundary` (`test_land_folders_wo_cut_folder.py::test_partner_merge_becomes_both_recorded_boundaries`),
+`observed_revision_is_opaque_text`. This is the omitted-partner fix: the observed revision is recorded at the cut and
+read back by every later step, so no step reconstructs it.
+
+## 8. Landing sets
+
+A landing set is `{name, members: ordered [{group, work_order}], named_at, squashed: {group: change_id}}`.
+
+1. A set needs at least two members; a group is in one set at a time.
+2. Each member is released when its work order closes; the set ends at its last member's close; a released member
+   stays released. (SPEC v5.5 §17 step 8, ADR 0261, per Designer-Dan; not the older end-at-publication code.)
+3. Ending is repeatable; ending an absent set creates nothing; a replacement set under the same name is kept.
+
+Source: Dan 1.x 91d8e7e9b and Dan 2.x 70f2c0d94 `lib/dan/landing/folders/{sets,set_command,membership}.py`.
+
+Test cases: `end_set_is_repeatable` (`test_land_folders_end_set.py::test_end_reports_each_release_and_is_repeatable`),
+`end_absent_set_creates_nothing` (`::test_end_without_set_file_does_not_create_one`), `replacement_set_kept`
+(`::test_end_keeps_replacement_with_same_name`), `member_released_at_close`, `set_ends_at_last_close`,
+`released_member_stays_released`, `group_in_one_set_only`, `set_needs_two_members`.
+
+## 9. Queries
+
+Open work orders by group; a work order's state and history; gaps for a work order; the set holding a group; open
+failed landings.
+
+## 9a. Language and interface
+
+ccwkolib is written in Rust (Bob, 2026-12-25, creator #78). The workspace holds the library crate `ccwkolib`, which
+holds every rule, and the command `ccwko`, which only maps arguments and JSON. No logic lives in `ccwko`. There is no
+Python binding and no parallel adapter.
+
+Both Dans call `ccwko` the way they call `ccwuji` today (Dan 1.x `lib/dan/adapters/wuji.py:35-84`, Dan 2.x
+`:34-64`): argv with `--json`, one JSON answer on stdout, a stable exit code. Dan 1.x Orc #54506 and Dan 2.x #9438
+both confirm this is enough.
+
+1. **Transitions.** One command per transition in §4 (`cut`, `join`, `zone-test-pass`, `push-verified`, `close`,
+   `withdraw`) plus `need`, `set-name` and `set-end`. Each records a verified event the caller reports; none runs a
+   version-control operation. A refused transition exits non-zero with `{"ok": false, "rule": ..., "reason": ...}`
+   and the record is left unchanged.
+2. **Bulk read.** One `list` call returns every open work order with its state, partners, last outcomes and gaps, or
+   one landing set whole. Dan's patrol (Dan 1.x `squash_held.py`, `unanswered_requests.py`, `stalled_work_orders.py`,
+   `review_waits.py`), the queue pass and the dirty-folder list at cut, at landing and at lead start each use one
+   `list` call, never one process per record.
+3. **Single read.** `show <id>` for one record.
+
+Call volume, as estimated by the Dan designers (not measured): Dan 2.x #9438 gives 3-10 reads and 2-5 transitions per
+request, plus one list per queue pass. Dan 1.x #54506 gives a few reads and writes per event across 26 landing
+files, and one read per cut at plan-check.
+
+Budget: lead start calls `list` on its critical path, so `list` over a realistic fixture store is a validation
+measure. The orchestrator sets its threshold from the Dan 2.x lead-start estimate, and the lib lane writes it in the
+validation group. No unit or zone test measures speed. A validation result over threshold is the only case for a
+binding, and a binding would sit on the same crate.
+
+Test cases: `refused_transition_exits_nonzero_with_rule`, `refused_transition_leaves_record`,
+`list_returns_all_open_in_one_call`, `list_includes_partners_outcomes_and_gaps`, `show_unknown_id_refused`,
+`join_records_event_without_vcs`.
+
+## 10. Provenance
+
+Every ported test names its source repository, path and commit in a provenance table beside the tests, not in code
+comments. Sources: Wuji f881eadc5 and d0152587d; Dan 1.x 91d8e7e9b; Dan 2.x 70f2c0d94. Nothing is copied for join
+exit 6, manual folder removal, Jin 1 receipts, the v5.4 lane and exchange, git backups or jj paths.
+
+## 11. Open
+
+| Item | Owner | Status |
+|---|---|---|
+| `list` validation threshold at lead start | Orchestrator | set when the `ccwko list` order is cut |
+| Concurrency across processes and machines | Designer | next |
+| Who owns the record files at cutover | Bob, with Dan's designers | not before the first slice lands |
+| Whether Wuji reports scope through Dan or directly | Designer with Wuji | open |
+| Dan 2.x queue and findings conditions | Designer | being read; Dan policy unless shown otherwise |
