@@ -12,8 +12,8 @@ fn refusal_rule(input: &Value, refused: &Value) -> Result<&'static str, String> 
         history.iter().any(|entry| entry["transition"] == "join"));
     if transition == "join" && joined { return Ok("already-joined"); }
     if matches!((transition, from), ("join", "cut") | ("zone_test_pass", "joined") |
-        ("push_verified", "zone_tested") | ("close", "pushed") |
-        ("withdraw", "cut" | "joined")) {
+        ("push_verified", "zone_tested") | ("close", "pushed" | "closed") |
+        ("withdraw", "cut" | "joined" | "withdrawn")) {
         return Err(format!("spec permits {transition} from {from}"));
     }
     Ok("transition-not-allowed")

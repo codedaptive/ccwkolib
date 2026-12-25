@@ -83,6 +83,14 @@ fn second_close_keeps_saved_record() {
 }
 
 #[test]
+fn second_withdraw_keeps_saved_record() {
+    let input = order(State::Withdrawn);
+    for reason in ["superseded", "  "] {
+        assert_eq!(apply(&input, Step::Withdraw { reason: reason.into() }, report()), Ok(input.clone()), "{reason:?}");
+    }
+}
+
+#[test]
 fn zone_test_pass_and_withdraw_follow_the_table() {
     let tested = |revision: &str, outcome| Step::ZoneTestPass { revision: revision.into(), outcome };
     let withdraw = |reason: &str| Step::Withdraw { reason: reason.into() };
@@ -93,6 +101,8 @@ fn zone_test_pass_and_withdraw_follow_the_table() {
         (State::Joined, withdraw("superseded"), Ok(State::Withdrawn)),
         (State::Joined, withdraw("  "), Err("evidence-missing")),
         (State::Pushed, withdraw("superseded"), Err("transition-not-allowed")),
+        (State::Closed, withdraw("superseded"), Err("transition-not-allowed")),
+        (State::Withdrawn, Step::Close { removal: Removal::Removed }, Err("transition-not-allowed")),
     ] {
         let mut input = order(state);
         input.history.push(HistoryEntry { at: "earlier".into(), actor: "other".into(),

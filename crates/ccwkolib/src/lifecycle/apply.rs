@@ -5,7 +5,10 @@ use super::{
 
 pub fn apply(order: &WorkOrder, step: Step, report: Report) -> Result<WorkOrder, Refusal> {
     require_report(&report)?;
-    if order.state == State::Closed && matches!(step, Step::Close { .. }) {
+    if matches!(
+        (order.state, &step),
+        (State::Closed, Step::Close { .. }) | (State::Withdrawn, Step::Withdraw { .. })
+    ) {
         return Ok(order.clone());
     }
     let state = next_state(order, &step)?;

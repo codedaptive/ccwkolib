@@ -97,6 +97,22 @@ fn retried_close_completes_missing_release() {
 }
 
 #[test]
+fn retried_withdraw_completes_missing_release() {
+    let mut ledger = setup_with_state(&["app", "web"], State::Cut);
+    assert!(matches!(ledger_apply(&mut ledger, "app", Step::Withdraw { reason: "superseded".into() }, report(TIMES[0])), Answer::Done(_)));
+    let Ledger::Enabled(store) = &mut ledger else { panic!("disabled") };
+    let withdrawn = order("web", "web", State::Withdrawn);
+    store.write(&withdrawn).unwrap();
+    let bytes = store.records["web"].clone();
+    assert_eq!(ledger_apply(&mut ledger, "web", Step::Withdraw { reason: "superseded".into() }, report(TIMES[1])), Answer::Done(withdrawn));
+    let Ledger::Enabled(store) = &ledger else { panic!("disabled") };
+    assert_eq!(store.records["web"], bytes);
+    let Answer::Done(set) = ledger_set(&mut ledger, "pair") else { panic!("set missing") };
+    assert_eq!(set.members[1].released_at.as_deref(), Some("2026-12-25T02:00:00Z"));
+    assert_eq!(set.ended_at.as_deref(), Some("2026-12-25T02:00:00Z"));
+}
+
+#[test]
 fn ended_set_never_has_open_member() {
     for permutation in [["app", "web", "db"], ["app", "db", "web"], ["web", "app", "db"], ["web", "db", "app"], ["db", "app", "web"], ["db", "web", "app"]] {
         let mut ledger = setup(&["app", "web", "db"]);
