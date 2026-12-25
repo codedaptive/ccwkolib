@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 
 pub(crate) fn step_value(step: &Step) -> Value {
     match step {
-        Step::Join { revision } => json!({ "join": { "revision": revision } }),
+        Step::Join { revision, set } => json!({ "join": { "revision": revision, "set": set } }),
         Step::ZoneTestPass { revision, outcome } => json!({
             "zone_test_pass": { "revision": revision, "outcome": outcome_name(*outcome) }
         }),

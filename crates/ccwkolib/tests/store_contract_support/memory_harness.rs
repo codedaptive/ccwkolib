@@ -25,6 +25,18 @@ impl StoreUnderTest for MemoryHarness {
         self.store().records.insert(id.into(), MemoryRecord::Bytes(b"{".to_vec()));
     }
 
+    fn plant_torn_set(&mut self, name: &str) {
+        self.store().sets.insert(name.into(), MemoryRecord::Bytes(b"{".to_vec()));
+    }
+
+    fn set_bytes(&self, name: &str) -> Option<Vec<u8>> {
+        let Ledger::Enabled(store) = &self.ledger else { panic!("test store is disabled") };
+        match store.sets.get(name) {
+            Some(MemoryRecord::Bytes(bytes)) => Some(bytes.clone()),
+            _ => None,
+        }
+    }
+
     fn plant_unreadable(&mut self, id: &str) {
         self.store().records.insert(id.into(), MemoryRecord::Unreadable(StoreError {
             kind: StoreErrorKind::Access,

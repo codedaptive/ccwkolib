@@ -1,5 +1,6 @@
-use super::{Answer, Ledger, Store};
+use super::{Answer, Ledger, Store, StoreError};
 use crate::lifecycle::{apply, check_id, Report, Step, WorkOrder};
+use crate::sets::{check_join_set, release_member};
 
 pub fn ledger_apply<S: Store>(
     ledger: &mut Ledger<S>,
@@ -15,18 +16,39 @@ pub fn ledger_apply<S: Store>(
     }
     store
         .hold(|store| {
-            let order = match store.read(id) {
-                Ok(Some(order)) => order,
-                Ok(None) => return Answer::NotFound,
-                Err(error) => return Answer::StoreFailed(error),
+            let Some(order) = store.read(id)? else {
+                return Ok(Answer::NotFound);
             };
-            match apply(&order, step, report) {
-                Ok(updated) => match store.write(&updated) {
-                    Ok(()) => Answer::Done(updated),
-                    Err(error) => Answer::StoreFailed(error),
-                },
-                Err(refusal) => Answer::Refused(refusal),
+            let updated = match apply(&order, step.clone(), report.clone()) {
+                Ok(updated) => updated,
+                Err(refusal) => return Ok(Answer::Refused(refusal)),
+            };
+            if let Step::Join { set, .. } = &step {
+                if let Err(refusal) = check_join_set(&store.read_sets()?, &order, set.as_deref()) {
+                    return Ok(Answer::Refused(refusal));
+                }
             }
+            if updated != order {
+                store.write(&updated)?;
+            }
+            if matches!(step, Step::Close { .. }) {
+                release_members(store, &order, &report.at)?;
+            }
+            Ok(Answer::Done(updated))
         })
+        .flatten()
         .unwrap_or_else(Answer::StoreFailed)
+}
+
+fn release_members(store: &mut impl Store, order: &WorkOrder, at: &str) -> Result<(), StoreError> {
+    for set in store.read_sets()? {
+        if set.members.iter().any(|member| {
+            member.group == order.group
+                && member.work_order == order.id
+                && member.released_at.is_none()
+        }) {
+            store.write_set(&release_member(&set, &order.group, &order.id, at))?;
+        }
+    }
+    Ok(())
 }

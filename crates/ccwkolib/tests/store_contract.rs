@@ -2,7 +2,7 @@ mod store_contract_support;
 
 use std::io::Read;
 
-use ccwkolib::{ledger_apply, ledger_cut, ledger_need, Answer, CutRequest, Report, Step, Store, StoreErrorKind};
+use ccwkolib::{ledger_apply, ledger_cut, ledger_need, ledger_set_name, Answer, CutRequest, LandingSet, Report, SetMember, Step, Store, StoreErrorKind};
 use store_contract_support::{order, FileHarness, MemoryHarness, StoreUnderTest};
 
 fn request(id: &str) -> CutRequest {
@@ -21,7 +21,7 @@ fn bad_id_refused<H: StoreUnderTest>() {
     for id in [".hidden", "a/b", "", &"a".repeat(129), "é"] {
         let mut harness = H::new();
         let cut = ledger_cut(harness.ledger(), request(id), report());
-        let apply = ledger_apply(harness.ledger(), id, Step::Join { revision: "r1".into() }, report());
+        let apply = ledger_apply(harness.ledger(), id, Step::Join { revision: "r1".into(), set: None }, report());
         let need = ledger_need(harness.ledger(), id, &["src/x.rs".into()], report());
         let read = harness.store().read(id);
         let write = harness.store().write(&order(id));
@@ -56,7 +56,7 @@ fn bad_id_refused<H: StoreUnderTest>() {
     harness.plant_unreadable("locked");
     let cut = ledger_cut(harness.ledger(), request(".hidden"), report());
     assert!(matches!(&cut, Answer::Refused(r) if r.rule == "bad-id"), "cut={cut:?}");
-    let apply = ledger_apply(harness.ledger(), ".hidden", Step::Join { revision: "r1".into() }, report());
+    let apply = ledger_apply(harness.ledger(), ".hidden", Step::Join { revision: "r1".into(), set: None }, report());
     assert!(matches!(&apply, Answer::Refused(r) if r.rule == "bad-id"), "apply={apply:?}");
     let need = ledger_need(harness.ledger(), ".hidden", &["src/x.rs".into()], report());
     assert!(matches!(&need, Answer::Refused(r) if r.rule == "bad-id"), "need={need:?}");
@@ -88,7 +88,7 @@ fn mismatched_id_file_reads_absent<H: StoreUnderTest>() {
     assert_eq!(harness.store().read("wo-1").unwrap(), Some(original));
 }
 
-fn foreign_record_is_not_overwritten<H: StoreUnderTest>() {
+fn write_onto_foreign_record_refused<H: StoreUnderTest>() {
     let mut harness = H::new();
     harness.store().write(&order("wo-1")).unwrap();
     harness.plant_bytes("wo-2", &harness.bytes("wo-1").unwrap());
@@ -150,7 +150,7 @@ fn failed_transition_keeps_prior_bytes<H: StoreUnderTest>() {
     let answer = ledger_apply(
         harness.ledger(),
         "w",
-        Step::Join { revision: "r1".into() },
+        Step::Join { revision: "r1".into(), set: None },
         Report { at: "2026-12-25T00:00:00Z".into(), actor: "tester".into(), evidence: vec![] },
     );
     assert!(matches!(answer, Answer::StoreFailed(_)), "{answer:?}");
@@ -170,6 +170,72 @@ fn stopped_batch_returns_completed<H: StoreUnderTest>() {
     assert_eq!(harness.store().read("c").unwrap(), None);
 }
 
+fn set(name: &str) -> LandingSet {
+    LandingSet { name: name.into(), members: vec![], named_at: "2026-01-01T00:00:00Z".into(), squashed: Default::default(), ended_at: None }
+}
+
+fn sets_live_apart_from_orders<H: StoreUnderTest>() {
+    let mut harness = H::new();
+    let order = order("x");
+    let set = set("x");
+    harness.store().write(&order).unwrap();
+    harness.store().write_set(&set).unwrap();
+    assert_eq!(harness.store().read("x").unwrap(), Some(order.clone()));
+    assert_eq!(harness.store().read_set("x").unwrap(), Some(set.clone()));
+    assert_eq!(harness.store().read_all().unwrap(), vec![order]);
+    assert_eq!(harness.store().read_sets().unwrap(), vec![set]);
+}
+
+fn torn_set_is_skipped_and_raised_by_name<H: StoreUnderTest>() {
+    let mut harness = H::new();
+    let live = set("live");
+    harness.store().write_set(&live).unwrap();
+    harness.plant_torn_set("bad");
+    assert_eq!(harness.store().read_sets().unwrap(), vec![live]);
+    assert_eq!(harness.store().read_set("bad").unwrap_err().kind, StoreErrorKind::Torn);
+    assert_eq!(harness.store().read_set("absent").unwrap(), None);
+}
+
+fn failed_set_write_keeps_prior_bytes<H: StoreUnderTest>() {
+    let mut harness = H::new();
+    let mut set = set("pair");
+    harness.store().write_set(&set).unwrap();
+    let before = harness.set_bytes("pair").unwrap();
+    set.ended_at = Some("2026-01-01T00:00:01Z".into());
+    harness.break_writes();
+    assert!(harness.store().write_set(&set).is_err());
+    assert_eq!(harness.set_bytes("pair"), Some(before));
+}
+
+fn bad_set_name_refused_by_store<H: StoreUnderTest>() {
+    for name in ["a/b", "", ".hidden", "é"] {
+        let mut harness = H::new();
+        let error = harness.store().write_set(&set(name)).unwrap_err();
+        assert_eq!(error.kind, StoreErrorKind::Access, "name {name:?}");
+        assert!(error.reason.starts_with("bad-id"), "name {name:?}: {}", error.reason);
+        assert_eq!(harness.store().read_set(name).unwrap(), None, "name {name:?}");
+        assert!(harness.store().read_sets().unwrap().is_empty(), "name {name:?}");
+    }
+}
+
+fn set_name_case_clash_refused<H: StoreUnderTest>() {
+    let mut harness = H::new();
+    let first = [
+        SetMember { group: "app".into(), work_order: "app-1".into(), released_at: None },
+        SetMember { group: "web".into(), work_order: "web-1".into(), released_at: None },
+    ];
+    let second = [
+        SetMember { group: "db".into(), work_order: "db-1".into(), released_at: None },
+        SetMember { group: "ui".into(), work_order: "ui-1".into(), released_at: None },
+    ];
+    assert!(matches!(ledger_set_name(harness.ledger(), "pair", &first, "2026-12-25T00:00:00Z"), Answer::Done(_)));
+    let before = harness.set_bytes("pair").unwrap();
+    let clash = ledger_set_name(harness.ledger(), "PAIR", &second, "2026-12-25T00:00:00Z");
+    assert!(matches!(&clash, Answer::Refused(r) if r.rule == "id-clash"), "{clash:?}");
+    assert_eq!(harness.set_bytes("pair"), Some(before));
+    assert_eq!(harness.store().read_sets().unwrap().len(), 1);
+}
+
 macro_rules! contract {
     ($module:ident, $harness:ty) => {
         mod $module {
@@ -182,7 +248,7 @@ macro_rules! contract {
             #[test]
             fn mismatched_id_file_reads_absent() { super::mismatched_id_file_reads_absent::<$harness>(); }
             #[test]
-            fn foreign_record_is_not_overwritten() { super::foreign_record_is_not_overwritten::<$harness>(); }
+            fn write_onto_foreign_record_refused() { super::write_onto_foreign_record_refused::<$harness>(); }
             #[test]
             fn write_is_atomic() { super::write_is_atomic::<$harness>(); }
             #[test]
@@ -195,6 +261,16 @@ macro_rules! contract {
             fn failed_transition_keeps_prior_bytes() { super::failed_transition_keeps_prior_bytes::<$harness>(); }
             #[test]
             fn stopped_batch_returns_completed() { super::stopped_batch_returns_completed::<$harness>(); }
+            #[test]
+            fn sets_live_apart_from_orders() { super::sets_live_apart_from_orders::<$harness>(); }
+            #[test]
+            fn torn_set_is_skipped_and_raised_by_name() { super::torn_set_is_skipped_and_raised_by_name::<$harness>(); }
+            #[test]
+            fn failed_set_write_keeps_prior_bytes() { super::failed_set_write_keeps_prior_bytes::<$harness>(); }
+            #[test]
+            fn bad_set_name_refused_by_store() { super::bad_set_name_refused_by_store::<$harness>(); }
+            #[test]
+            fn set_name_case_clash_refused() { super::set_name_case_clash_refused::<$harness>(); }
         }
     };
 }

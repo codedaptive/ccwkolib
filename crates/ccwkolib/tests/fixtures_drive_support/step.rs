@@ -4,7 +4,7 @@ use super::{strings, text};
 
 pub fn step(name: &str, evidence: &Value) -> Step {
     match name {
-        "join" => Step::Join { revision: text(&evidence["joined_revision"]) },
+        "join" => Step::Join { revision: text(&evidence["joined_revision"]), set: evidence["set"].as_str().map(String::from) },
         "zone_test_pass" => Step::ZoneTestPass { revision: text(&evidence["tested_revision"]), outcome: TestOutcome::Passed },
         "push_verified" => Step::PushVerified { pushed: text(&evidence["pushed_revision"]), remote: text(&evidence["remote_revision"]) },
         "close" => Step::Close { removal: removal(&evidence["folder_removal"]) },

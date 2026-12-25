@@ -8,6 +8,10 @@ use serde_json::Value;
 pub fn run_store(case: &Value) {
     let input = &case["input"];
     let expected = &case["expected"];
+    if matches!(input["operation"].as_str(), Some("zone_set" | "set-end")) ||
+        (input["operation"] == "join" && (input.get("initial_set").is_some() || input.get("set").is_some())) {
+        return super::run_sets::run_sets(case);
+    }
     let report = Report {
         at: input["time"].as_str().unwrap_or("2026-01-01T00:00:00Z").into(),
         actor: input["actor"].as_str().unwrap_or("fixture").into(),
@@ -21,17 +25,16 @@ pub fn run_store(case: &Value) {
     match input["operation"].as_str().unwrap() {
         "cut" => cut_case(input, expected, report),
         "join" | "close" => transition(input, expected, report),
-        "read_record" => assert_eq!(store.read("fixture"), Ok(None)),
-        "show" => {
-            for record in input["store"].as_array().unwrap() {
-                store.write(&scope_record(record)).unwrap();
+        "read_record" => {
+            if input["stored"].is_null() {
+                assert_eq!(store.read("fixture"), Ok(None));
+            } else {
+                let mut order = scope_record(&input["stored"]);
+                order.id = "fixture".into();
+                store.write(&order).unwrap();
+                assert_eq!(store.read("fixture").unwrap(), Some(order));
             }
-            let id = input["id"].as_str().unwrap();
-            assert!(expected["refused"].is_object());
-            assert_eq!(store.read(id), Ok(None));
-            let join = Step::Join { revision: "fixture".into() };
-            assert_eq!(ledger_apply(&mut Ledger::Enabled(store), id, join, report), Answer::NotFound);
-        }
+        },
         other => panic!("unknown memory operation: {other}"),
     }
 }
@@ -93,7 +96,7 @@ fn transition(input: &Value, expected: &Value, report: Report) {
     let step = if input["operation"] == "join" {
         order = lifecycle_record(&input["record"]);
         assert_eq!(input["join_outcome"]["status"], "joined");
-        Step::Join { revision: "fixture".into() }
+        Step::Join { revision: "fixture".into(), set: None }
     } else {
         order.state = State::Pushed;
         Step::Close { removal: input["folder_outcome"].get("kept")

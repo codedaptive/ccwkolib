@@ -119,8 +119,7 @@ fn close(mut store: FileStore, folder: &Path, input: &Value, expected: &Value, r
         }
         return;
     }
-    let Answer::Refused(refusal) = answer else { panic!("expected refusal, got {answer:?}") };
-    assert_eq!(refusal.rule, "transition-not-allowed");
+    assert_eq!(answer, Answer::Done(order.clone()));
     assert_eq!(fs::read(path).unwrap(), before.unwrap());
     let Ledger::Enabled(store) = ledger else { panic!("disabled") };
     let saved = store.read(&order.id).unwrap().unwrap();

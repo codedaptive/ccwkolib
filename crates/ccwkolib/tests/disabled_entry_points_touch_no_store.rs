@@ -1,4 +1,4 @@
-use ccwkolib::{ledger_apply, ledger_cut, ledger_need, ledger_open, Answer, CutRequest, Ledger, MemoryStore, Mode, Removal, Report, Settings, Step, Store};
+use ccwkolib::{ledger_apply, ledger_cut, ledger_need, ledger_open, ledger_set, ledger_set_end, ledger_set_holding, ledger_set_name, Answer, CutRequest, Ledger, MemoryStore, Mode, Removal, Report, Settings, Step, Store};
 
 fn request() -> CutRequest {
     CutRequest { id: "example-1".into(), group: "lib".into(), parent: None, attempt_of: None,
@@ -16,6 +16,10 @@ fn disabled_entry_points_touch_no_store() {
     assert_eq!(ledger_cut(&mut ledger, request(), report()), Answer::Disabled);
     assert_eq!(ledger_apply(&mut ledger, "example-1", Step::Close { removal: Removal::Removed }, report()), Answer::Disabled);
     assert_eq!(ledger_need(&mut ledger, "example-1", &["src".into()], report()), Answer::Disabled);
+    assert_eq!(ledger_set_name(&mut ledger, "pair", &[], "2026-01-01T00:00:00Z"), Answer::Disabled);
+    assert_eq!(ledger_set_end(&mut ledger, "pair", "2026-01-01T00:00:00Z"), Answer::Disabled);
+    assert_eq!(ledger_set(&mut ledger, "pair"), Answer::Disabled);
+    assert_eq!(ledger_set_holding(&mut ledger, "lib"), Answer::Disabled);
     assert!(matches!(ledger, Ledger::Disabled));
 
     let settings = Settings { mode: Mode::On, store: Some("memory".into()) };

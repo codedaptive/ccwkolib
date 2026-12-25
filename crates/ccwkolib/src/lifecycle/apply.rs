@@ -5,6 +5,9 @@ use super::{
 
 pub fn apply(order: &WorkOrder, step: Step, report: Report) -> Result<WorkOrder, Refusal> {
     require_report(&report)?;
+    if order.state == State::Closed && matches!(step, Step::Close { .. }) {
+        return Ok(order.clone());
+    }
     let state = next_state(order, &step)?;
     if let Some(reason) = evidence_gap(order, &step) {
         return Err(evidence_missing(reason));
@@ -48,7 +51,7 @@ fn next_state(order: &WorkOrder, step: &Step) -> Result<State, Refusal> {
 
 fn evidence_gap(order: &WorkOrder, step: &Step) -> Option<&'static str> {
     let (missing, reason) = match step {
-        Step::Join { revision } => (blank(revision), "the joined revision is blank"),
+        Step::Join { revision, .. } => (blank(revision), "the joined revision is blank"),
         Step::ZoneTestPass { revision, outcome } => (
             *outcome == TestOutcome::Failed || joined_revision(order) != Some(revision),
             "no passing zone test was reported for the joined revision",
@@ -74,7 +77,7 @@ fn evidence_gap(order: &WorkOrder, step: &Step) -> Option<&'static str> {
 
 fn joined_revision(order: &WorkOrder) -> Option<&String> {
     order.history.iter().rev().find_map(|entry| match &entry.event {
-        HistoryEvent::Step(Step::Join { revision }) => Some(revision),
+        HistoryEvent::Step(Step::Join { revision, .. }) => Some(revision),
         _ => None,
     })
 }

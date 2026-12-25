@@ -19,15 +19,15 @@ fn order(state: State) -> WorkOrder {
 fn second_join_is_refused() {
     let mut input = order(State::Joined);
     input.history.push(HistoryEntry { at: "earlier".into(), actor: "other".into(),
-        event: HistoryEvent::Step(Step::Join { revision: "rev".into() }),
+        event: HistoryEvent::Step(Step::Join { revision: "rev".into(), set: None }),
         priority: Priority::Routine, evidence: vec![] });
-    assert_eq!(apply(&input, Step::Join { revision: "rev".into() }, report()).unwrap_err().rule, "already-joined");
+    assert_eq!(apply(&input, Step::Join { revision: "rev".into(), set: None }, report()).unwrap_err().rule, "already-joined");
 }
 
 #[test]
 fn join_keeps_record_in_place() {
     let input = order(State::Cut);
-    let output = apply(&input, Step::Join { revision: "joined-rev".into() }, report()).unwrap();
+    let output = apply(&input, Step::Join { revision: "joined-rev".into(), set: None }, report()).unwrap();
     assert_eq!(output.id, input.id);
     assert_eq!(output.group, input.group);
     assert_eq!(output.folder, input.folder);
@@ -38,7 +38,7 @@ fn join_keeps_record_in_place() {
     assert_eq!(output.state, State::Joined);
     assert_eq!(output.history.len(), input.history.len() + 1);
     assert_eq!(output.history.last(), Some(&HistoryEntry { at: "2026-12-25T00:00:00Z".into(),
-        actor: "actor".into(), event: HistoryEvent::Step(Step::Join { revision: "joined-rev".into() }),
+        actor: "actor".into(), event: HistoryEvent::Step(Step::Join { revision: "joined-rev".into(), set: None }),
         priority: Priority::Routine, evidence: vec!["new evidence".into()] }));
     assert_eq!(output.evidence, vec!["old evidence", "new evidence"]);
 }
@@ -77,7 +77,9 @@ fn failed_clean_still_closes_with_evidence() {
 #[test]
 fn second_close_keeps_saved_record() {
     let input = order(State::Closed);
-    assert_eq!(apply(&input, Step::Close { removal: Removal::Removed }, report()).unwrap_err().rule, "transition-not-allowed");
+    for removal in [Removal::Removed, Removal::Kept(vec![]), Removal::Failed { error: "x".into() }] {
+        assert_eq!(apply(&input, Step::Close { removal: removal.clone() }, report()), Ok(input.clone()), "{removal:?}");
+    }
 }
 
 #[test]
@@ -94,7 +96,7 @@ fn zone_test_pass_and_withdraw_follow_the_table() {
     ] {
         let mut input = order(state);
         input.history.push(HistoryEntry { at: "earlier".into(), actor: "other".into(),
-            event: HistoryEvent::Step(Step::Join { revision: "joined-rev".into() }),
+            event: HistoryEvent::Step(Step::Join { revision: "joined-rev".into(), set: None }),
             priority: Priority::Routine, evidence: vec![] });
         let result = apply(&input, step.clone(), report());
         match expected {

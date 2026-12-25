@@ -1,62 +1,66 @@
 use super::decode_record::decode_record;
+use super::decode_set::decode_set;
 use super::encode_record::encode_record;
+use super::encode_set::encode_set;
 use super::io_store_error::io_store_error;
+use super::read_record::read_record;
+use super::read_records::read_records;
 use super::record_file_name::record_file_name;
-use super::{FileStore, Store, StoreError, StoreErrorKind};
+use super::write_record::write_record;
+use super::{FileStore, Store, StoreError};
 use crate::lifecycle::WorkOrder;
-use std::fs::{self, File, OpenOptions};
-use std::io::{self, ErrorKind, Write};
-use std::path::Path;
-use std::process;
-use std::sync::atomic::{AtomicU64, Ordering};
+use crate::sets::LandingSet;
+use std::fs::{self, OpenOptions};
 
-static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
+const SETS: &str = "sets";
 
 impl Store for FileStore {
     fn read_all(&self) -> Result<Vec<WorkOrder>, StoreError> {
-        let mut names = fs::read_dir(&self.folder)
-            .and_then(|entries| {
-                entries
-                    .map(|entry| entry.map(|entry| entry.file_name()))
-                    .collect::<io::Result<Vec<_>>>()
-            })
-            .map_err(|error| io_store_error(&error, false))?;
-        names.retain(|name| name.as_encoded_bytes().ends_with(b".json"));
-        names.sort();
-
-        let mut orders = Vec::new();
-        for name in names {
-            match fs::read(self.folder.join(name)) {
-                Ok(bytes) => orders.extend(decode_record(&bytes).ok()),
-                Err(error) if error.kind() == ErrorKind::NotFound => {}
-                Err(error) => return Err(io_store_error(&error, false)),
-            }
-        }
-        Ok(orders)
+        read_records(&self.folder, decode_record)
     }
 
     fn read(&self, id: &str) -> Result<Option<WorkOrder>, StoreError> {
-        let Ok(name) = record_file_name(id) else {
-            return Ok(None);
-        };
-        match fs::read(self.folder.join(name)) {
-            Ok(bytes) => Ok(Some(decode_record(&bytes)?).filter(|order| order.id == id)),
-            Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
-            Err(error) => Err(io_store_error(&error, false)),
-        }
+        Ok(read_record(&self.folder, id, decode_record)?.filter(|order| order.id == id))
     }
 
     fn write(&mut self, order: &WorkOrder) -> Result<(), StoreError> {
-        let name = record_file_name(&order.id)?;
-        refuse_foreign_record(&self.folder, &name, &order.id)?;
-        let number = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
-        let temp = self
-            .folder
-            .join(format!("{name}.{}.{number}.tmp", process::id()));
-        replace_record(&self.folder, &temp, &name, &encode_record(order)).map_err(|error| {
-            let _ = fs::remove_file(&temp);
-            io_store_error(&error, true)
-        })
+        let saved = read_record(&self.folder, &order.id, decode_record);
+        write_record(
+            &self.folder,
+            &order.id,
+            saved.ok().flatten().map(|saved| saved.id),
+            &encode_record(order),
+        )
+    }
+
+    fn read_sets(&self) -> Result<Vec<LandingSet>, StoreError> {
+        let folder = self.folder.join(SETS);
+        if !folder
+            .try_exists()
+            .map_err(|error| io_store_error(&error, false))?
+        {
+            return Ok(Vec::new());
+        }
+        let mut sets = read_records(&folder, decode_set)?;
+        sets.sort_by(|left, right| left.name.cmp(&right.name));
+        Ok(sets)
+    }
+
+    fn read_set(&self, name: &str) -> Result<Option<LandingSet>, StoreError> {
+        Ok(read_record(&self.folder.join(SETS), name, decode_set)?.filter(|set| set.name == name))
+    }
+
+    fn write_set(&mut self, set: &LandingSet) -> Result<(), StoreError> {
+        record_file_name(&set.name)?;
+        let folder = self.folder.join(SETS);
+        fs::create_dir_all(&folder).map_err(|error| io_store_error(&error, true))?;
+        let saved = read_record(&folder, &set.name, decode_set);
+        write_record(
+            &folder,
+            &set.name,
+            saved.ok().flatten().map(|saved| saved.name),
+            &encode_set(set),
+        )
     }
 
     fn hold<T>(&mut self, work: impl FnOnce(&mut Self) -> T) -> Result<T, StoreError> {
@@ -70,26 +74,4 @@ impl Store for FileStore {
         let _ = lock.unlock();
         Ok(result)
     }
-}
-
-fn refuse_foreign_record(folder: &Path, name: &str, id: &str) -> Result<(), StoreError> {
-    let saved = fs::read(folder.join(name))
-        .ok()
-        .and_then(|bytes| decode_record(&bytes).ok());
-    match saved {
-        Some(other) if other.id != id => Err(StoreError {
-            kind: StoreErrorKind::Access,
-            reason: format!("foreign-record: {name} holds {}, not {id}", other.id),
-        }),
-        _ => Ok(()),
-    }
-}
-
-fn replace_record(folder: &Path, temp: &Path, name: &str, bytes: &[u8]) -> io::Result<()> {
-    let mut file = File::create(temp)?;
-    file.write_all(bytes)?;
-    file.sync_all()?;
-    fs::rename(temp, folder.join(name))?;
-    let _ = File::open(folder).and_then(|folder| folder.sync_all());
-    Ok(())
 }

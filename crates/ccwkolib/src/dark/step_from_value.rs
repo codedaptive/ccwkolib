@@ -1,4 +1,5 @@
 use super::exact_fields::exact_fields;
+use super::optional_text_from_value::optional_text_from_value;
 use super::tagged_value::tagged_value;
 use super::text_from_value::text_from_value;
 use super::texts_from_value::texts_from_value;
@@ -8,9 +9,10 @@ use serde_json::Value;
 pub(crate) fn step_from_value(value: &Value) -> Result<Step, String> {
     match tagged_value(value, "step")? {
         ("join", body) => {
-            let [revision] = exact_fields(body, "join", ["revision"])?;
+            let [revision, set] = exact_fields(body, "join", ["revision", "set"])?;
             Ok(Step::Join {
                 revision: text_from_value(revision, "revision")?,
+                set: optional_text_from_value(set, "set")?,
             })
         }
         ("zone_test_pass", body) => {

@@ -37,8 +37,8 @@ fn fixtures_match_the_library() {
         }
     }
     eprintln!("fixtures run: {ran}, skipped: {skipped}");
-    if ran != 77 { mismatches.push(format!("run count: expected 77, got {ran}")); }
-    if skipped != 86 { mismatches.push(format!("skip total: expected 86, got {skipped}")); }
+    if ran != 83 { mismatches.push(format!("run count: expected 83, got {ran}")); }
+    if skipped != 80 { mismatches.push(format!("skip total: expected 80, got {skipped}")); }
     if ran + skipped != cases.len() { mismatches.push(format!("fixture total: ran {ran} + skipped {skipped} != {}", cases.len())); }
     if !mismatches.is_empty() { panic!("fixture mismatches:\n{}", mismatches.join("\n")); }
 }
@@ -73,19 +73,27 @@ fn skipped_pre_change() {
 
 #[test]
 fn skipped_side_rejected_by_spec() {
-    assert_skipped("disagreement rejected by spec", 5, &[
+    assert_skipped("disagreement rejected by spec", 7, &[
         "clean_failure_leaves_order_open_dan2x", "cut_recut_keeps_closed_prior_goal_and_done_dan2x",
         "cut_recut_keeps_open_prior_goal_and_done_dan2x", "sets_end_during_release_dan2x", "sets_end_set_is_repeatable_dan2x",
+        "sets_end_absent_set_creates_nothing_dan2x", "records_show_unknown_id_refused_dan2x",
     ]);
 }
 
 #[test]
-fn skipped_landing_sets_spec_section_8() {
-    assert_skipped("unimplemented: landing sets (SPEC section 8)", 9, &[
-        "records_present_record_ignores_default_dan2x", "join_preserves_resolved_partner_order_dan2x",
-        "join_refuses_changed_members_dan2x", "join_refuses_ended_set_dan2x", "join_refuses_renamed_set_dan2x",
-        "partner_order_kept_dan2x", "sets_end_absent_set_creates_nothing_dan2x",
-        "sets_end_refuses_members_dan2x", "sets_replacement_set_kept_dan2x",
+fn skipped_usage_errors() {
+    assert_skipped("usage errors are ccwko's (SPEC section 9a)", 1, &["sets_end_refuses_members_dan2x"]);
+}
+
+#[test]
+fn skipped_store_contract_coverage() {
+    assert_skipped("covered by the store contract suite (SPEC section 5 rule 4)", 1, &["stopped_batch_returns_completed"]);
+}
+
+#[test]
+fn skipped_wuji_op_log_display() {
+    assert_skipped("error cause and message are Wuji's op-log display, not in SPEC section 5 rule 4", 2, &[
+        "stopped_batch_cause_is_reachable", "stopped_batch_message_is_error_message",
     ]);
 }
 
@@ -123,13 +131,12 @@ fn skipped_dan_separate_open_and_closed_files_spec_section_3() {
 
 #[test]
 fn skipped_execution_owned_by_dan_or_wuji() {
-    assert_skipped("execution owned by Dan or Wuji (spec section 1)", 34, &[
+    assert_skipped("execution owned by Dan or Wuji (spec section 1)", 31, &[
         "clean_absent_keeps_folder_dan2x", "clean_failed_keeps_folder_dan2x", "clean_not_started_keeps_folder_dan2x",
         "clean_refused_keeps_folder_dan2x", "clean_result_saved_in_closed_record_dan2x", "clean_result_saved_in_open_record_dan2x",
         "cut_failed_first_cut_leaves_no_record_dan2x", "cut_failed_first_cut_record_already_gone_dan2x",
         "cut_interrupted_after_folder_keeps_record_dan2x", "records_moved_group_leaves_order_unjoined_dan2x",
-        "remove_after_close_keeps_original_time_and_reason_dan2x", "stopped_batch_cause_is_reachable",
-        "stopped_batch_message_is_error_message", "stopped_batch_returns_completed",
+        "remove_after_close_keeps_original_time_and_reason_dan2x",
         "clean_join_leaves_build_output_dan2x", "clean_success_closes_order_dan2x",
         "cut_partner_conflict_leaves_no_record_dan2x", "join_explicit_non_join_dan1x",
         "remove_dropped_folder_closes_record_dan2x", "remove_dropped_unique_work_preserved_before_close_dan2x",

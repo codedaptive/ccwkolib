@@ -1,10 +1,14 @@
 use super::{StoppedBatch, StoreError};
 use crate::lifecycle::WorkOrder;
+use crate::sets::LandingSet;
 
 pub trait Store {
     fn read_all(&self) -> Result<Vec<WorkOrder>, StoreError>;
     fn read(&self, id: &str) -> Result<Option<WorkOrder>, StoreError>;
     fn write(&mut self, order: &WorkOrder) -> Result<(), StoreError>;
+    fn read_sets(&self) -> Result<Vec<LandingSet>, StoreError>;
+    fn read_set(&self, name: &str) -> Result<Option<LandingSet>, StoreError>;
+    fn write_set(&mut self, set: &LandingSet) -> Result<(), StoreError>;
     fn hold<T>(&mut self, work: impl FnOnce(&mut Self) -> T) -> Result<T, StoreError>
     where
         Self: Sized;

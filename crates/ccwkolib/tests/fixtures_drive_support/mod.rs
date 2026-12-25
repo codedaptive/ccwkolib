@@ -6,6 +6,7 @@ mod load_cases;
 mod run_file_store;
 mod run_lifecycle;
 mod run_scope;
+mod run_sets;
 mod run_store;
 mod scope_record;
 mod skip_rule;

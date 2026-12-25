@@ -13,8 +13,14 @@ fn record_value_has_the_published_shape() {
         (
             State::Joined,
             "joined",
-            HistoryEvent::Step(Step::Join { revision: "r1".into() }),
-            json!({"step": {"join": {"revision": "r1"}}}),
+            HistoryEvent::Step(Step::Join { revision: "r1".into(), set: None }),
+            json!({"step": {"join": {"revision": "r1", "set": null}}}),
+        ),
+        (
+            State::Joined,
+            "joined",
+            HistoryEvent::Step(Step::Join { revision: "r1".into(), set: Some("pair".into()) }),
+            json!({"step": {"join": {"revision": "r1", "set": "pair"}}}),
         ),
         (
             State::ZoneTested,

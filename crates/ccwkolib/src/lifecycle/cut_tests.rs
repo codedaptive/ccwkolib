@@ -20,7 +20,7 @@ fn predecessor(joined: bool) -> WorkOrder {
         needs: vec![], partners: vec![partner("A"), partner("B")], folder: None,
         state: if joined { State::Closed } else { State::Cut },
         history: if joined { vec![HistoryEntry { at: "earlier".into(), actor: "other".into(),
-            event: HistoryEvent::Step(Step::Join { revision: "revision".into() }),
+            event: HistoryEvent::Step(Step::Join { revision: "revision".into(), set: None }),
             priority: Priority::Routine, evidence: vec![] }] } else { vec![] }, evidence: vec![] }
 }
 

@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 fn history_json(entry: &HistoryEntry) -> Value {
     let (transition, evidence) = match &entry.event {
         HistoryEvent::Cut => ("cut", json!({})),
-        HistoryEvent::Step(Step::Join { revision }) => ("join", json!({"joined_revision": revision})),
+        HistoryEvent::Step(Step::Join { revision, .. }) => ("join", json!({"joined_revision": revision})),
         HistoryEvent::Step(Step::ZoneTestPass { revision, .. }) => ("zone_test_pass", json!({"tested_revision": revision})),
         HistoryEvent::Step(Step::PushVerified { pushed, remote }) => ("push_verified", json!({"pushed_revision": pushed, "remote_revision": remote})),
         HistoryEvent::Step(Step::Close { removal: Removal::Removed }) => ("close", json!({"folder_removal": {"outcome": "removed"}})),

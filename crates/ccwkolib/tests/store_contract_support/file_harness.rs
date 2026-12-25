@@ -32,6 +32,16 @@ impl StoreUnderTest for FileHarness {
         fs::write(self.folder.join(format!("{id}.json")), b"{").unwrap();
     }
 
+    fn plant_torn_set(&mut self, name: &str) {
+        let folder = self.folder.join("sets");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join(format!("{name}.json")), b"{").unwrap();
+    }
+
+    fn set_bytes(&self, name: &str) -> Option<Vec<u8>> {
+        fs::read(self.folder.join("sets").join(format!("{name}.json"))).ok()
+    }
+
     fn plant_unreadable(&mut self, id: &str) {
         let path = self.folder.join(format!("{id}.json"));
         fs::create_dir(&path).unwrap();
@@ -39,6 +49,8 @@ impl StoreUnderTest for FileHarness {
     }
 
     fn break_writes(&mut self) {
+        let sets = self.folder.join("sets");
+        if sets.exists() { fs::set_permissions(sets, fs::Permissions::from_mode(0o555)).unwrap(); }
         fs::set_permissions(&self.folder, fs::Permissions::from_mode(0o555)).unwrap();
     }
 
@@ -61,6 +73,8 @@ impl StoreUnderTest for FileHarness {
 impl Drop for FileHarness {
     fn drop(&mut self) {
         fs::set_permissions(&self.folder, fs::Permissions::from_mode(0o755)).unwrap();
+        let sets = self.folder.join("sets");
+        if sets.exists() { fs::set_permissions(sets, fs::Permissions::from_mode(0o755)).unwrap(); }
         fs::remove_dir_all(&self.folder).unwrap();
     }
 }

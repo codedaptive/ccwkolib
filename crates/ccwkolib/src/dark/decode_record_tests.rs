@@ -8,7 +8,7 @@ use crate::scope::NeedEntry;
 
 const VALID: &str = r#"{"id":"wo-1","group":"lib","parent":null,"attempt_of":null,"goal":"g",
     "done_when":"d","declared_paths":[],"needs":[],"partners":[],"folder":null,"state":"joined",
-    "history":[{"at":"t1","actor":"lead","event":{"step":{"join":{"revision":"r1"}}},
+    "history":[{"at":"t1","actor":"lead","event":{"step":{"join":{"revision":"r1","set":null}}},
     "priority":"one","evidence":[]}],"evidence":[]}"#;
 
 fn entry(event: HistoryEvent, priority: Priority) -> HistoryEntry {
@@ -79,6 +79,7 @@ fn literal_order() -> WorkOrder {
             actor: "lead".into(),
             event: HistoryEvent::Step(Step::Join {
                 revision: "r1".into(),
+                set: None,
             }),
             priority: Priority::One,
             evidence: vec![],
@@ -103,6 +104,7 @@ fn step_orders() -> Vec<(&'static str, WorkOrder)> {
     let close = |removal| Step::Close { removal };
     let join = Step::Join {
         revision: "r1".into(),
+        set: None,
     };
     let push = Step::PushVerified {
         pushed: "r1".into(),

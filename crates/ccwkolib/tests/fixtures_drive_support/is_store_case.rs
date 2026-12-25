@@ -2,6 +2,13 @@ use serde_json::Value;
 
 pub fn is_store_case(case: &Value) -> bool {
     matches!(case["name"].as_str().unwrap(),
+        "partner_order_kept_dan2x" |
+        "sets_replacement_set_kept_dan2x" |
+        "records_present_record_ignores_default_dan2x" |
+        "join_refuses_ended_set_dan2x" |
+        "join_refuses_changed_members_dan2x" |
+        "join_refuses_renamed_set_dan2x" |
+        "join_preserves_resolved_partner_order_dan2x" |
         "cut_failed_transition_keeps_prior_bytes_dan2x" |
         "cut_record_fields_dan1x" |
         "cut_record_fields_dan2x" |
@@ -13,7 +20,6 @@ pub fn is_store_case(case: &Value) -> bool {
         "records_join_keeps_record_in_place_dan2x" |
         "records_join_with_sync_warning_keeps_record_in_place_dan2x" |
         "records_missing_record_reads_default_dan2x" |
-        "records_show_unknown_id_refused_dan2x" |
         "records_torn_record_is_skipped_dan2x" |
         "records_torn_single_read_is_raised_dan2x" |
         "records_write_is_atomic_dan2x" |

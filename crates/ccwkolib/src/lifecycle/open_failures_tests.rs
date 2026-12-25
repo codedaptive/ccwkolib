@@ -49,7 +49,7 @@ fn close() -> HistoryEvent {
 }
 
 fn join() -> HistoryEvent {
-    HistoryEvent::Step(Step::Join { revision: "rev".into() })
+    HistoryEvent::Step(Step::Join { revision: "rev".into(), set: None })
 }
 
 fn zone_test() -> HistoryEvent {

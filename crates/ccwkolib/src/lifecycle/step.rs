@@ -2,7 +2,10 @@ use super::{Removal, TestOutcome};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Step {
-    Join { revision: String },
+    Join {
+        revision: String,
+        set: Option<String>,
+    },
     ZoneTestPass {
         revision: String,
         outcome: TestOutcome,

@@ -15,13 +15,13 @@ fn time_in_fixed_form_accepted() {
 #[test]
 fn impossible_date_refused() {
     let mut failures = Vec::new();
-    for (label, at) in [
-        ("february 30", "2026-02-30T12:00:00Z"),
-        ("april 31", "2026-04-31T00:00:00Z"),
+    for (label, at, reason) in [
+        ("february 30", "2026-02-30T12:00:00Z", "the time \"2026-02-30T12:00:00Z\" names a date that does not exist"),
+        ("april 31", "2026-04-31T00:00:00Z", "the time \"2026-04-31T00:00:00Z\" names a date that does not exist"),
     ] {
         let report = Report { at: at.into(), actor: "actor".into(), evidence: vec![] };
         match require_report(&report) {
-            Err(refusal) if refusal.rule == "bad-time" => (),
+            Err(refusal) if refusal.rule == "bad-time" && refusal.reason == reason => (),
             outcome => failures.push((label, format!("{outcome:?}"))),
         }
     }
@@ -53,7 +53,6 @@ fn leap_day_only_in_leap_year() {
 
 #[test]
 fn fractional_or_offset_time_refused() {
-    assert_eq!("2026-12-25T00:00:0é".len(), 20);
     let mut failures = Vec::new();
     for (label, at) in [
         ("fractional", "2026-12-25T00:00:00.000Z"),
@@ -74,8 +73,8 @@ fn fractional_or_offset_time_refused() {
         ("multibyte", "2026-12-25T00:00:0é"),
     ] {
         let report = Report { at: at.into(), actor: "actor".into(), evidence: vec![] };
-        match std::panic::catch_unwind(|| require_report(&report)) {
-            Ok(Err(refusal)) if refusal.rule == "bad-time" => (),
+        match require_report(&report) {
+            Err(refusal) if refusal.rule == "bad-time" => (),
             outcome => failures.push((label, format!("{outcome:?}"))),
         }
     }

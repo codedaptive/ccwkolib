@@ -8,7 +8,14 @@ The lifecycle and scope tests listed here are ports or adaptations of the cited 
 | `join_keeps_record_in_place` | `src/lifecycle/apply_tests.rs` | Dan 2.x | `70f2c0d94` | `test_land_folders_remove_joined.py::test_join_keeps_folder` | |
 | `close_requires_push_read_back` | `src/lifecycle/apply_tests.rs` | Dan 2.x | `70f2c0d94` | `test_land_folders_zone_push.py::test_land_zone` | |
 | `close_with_kept_folder_still_closes` | `src/lifecycle/apply_tests.rs` | Dan 1.x | `91d8e7e9b` | `retirement.py::_retire` | Kept-folder branch. |
-| `second_close_keeps_saved_record` | `src/lifecycle/apply_tests.rs` | Dan 2.x | `70f2c0d94` | `test_land_folders_retire_request.py::test_second_retire_keeps_existing_record_and_input` | |
+| `second_close_keeps_saved_record` | `src/lifecycle/apply_tests.rs` | Dan 2.x | `70f2c0d94` | `test_land_folders_retire_request.py::test_second_retire_keeps_existing_record_and_input` | The repeat close succeeds with the order unchanged (SPEC section 4 rule 1). |
+| `end_set_is_repeatable` | `src/dark/ledger_set_end_tests.rs` | Dan 2.x | `70f2c0d94` | `test_land_folders_end_set.py::test_end_reports_each_release_and_is_repeatable` | Ended sets are kept; the second end changes nothing (SPEC section 8 rule 3). |
+| `end_absent_set_creates_nothing` | `src/dark/ledger_set_end_tests.rs` | Dan 2.x | `70f2c0d94` | `test_land_folders_end_set.py::test_end_without_set_file_does_not_create_one` | Absent means never named: not found, not "already ended". |
+| `replacement_set_kept` | `src/dark/ledger_set_name_tests.rs` | Dan 2.x | `70f2c0d94` | `test_land_folders_end_set.py::test_end_keeps_replacement_with_same_name` | |
+| `join_refuses_ended_set` | `src/sets/check_join_set_tests.rs` | Dan 2.x | `70f2c0d94` | `test_land_folders_ccwuji_join.py::test_join_lock_order` | Ended row, as `set-ended`. |
+| `join_refuses_changed_members` | `src/sets/check_join_set_tests.rs` | Dan 2.x | `70f2c0d94` | `test_land_folders_ccwuji_join.py::test_join_lock_order` | Changed-members row, as `set-mismatch`. |
+| `join_refuses_renamed_set` | `src/sets/check_join_set_tests.rs` | Dan 2.x | `70f2c0d94` | `test_land_folders_ccwuji_join.py::test_join_lock_order` | Renamed row, as `set-mismatch`. |
+| `join_preserves_resolved_partner_order` | `src/dark/ledger_apply_tests.rs` | Dan 2.x | `70f2c0d94` | `test_land_folders_ccwuji_join.py::test_join_lock_order` | Member and partner order row (SPEC section 7 rule 2). |
 | `cut_refuses_missing_goal_or_done` | `src/lifecycle/cut_tests.rs` | Dan 2.x | `70f2c0d94` | `test_landing_request_guards.py::test_missing_metadata_precedes_folder_creation` | |
 | `recut_cannot_replace_record` | `src/lifecycle/cut_tests.rs` | Dan 2.x | `70f2c0d94` | `test_landing_request_guards.py::test_recut_cannot_replace_or_move_a_folder` | |
 | `recut_reads_predecessor_partners` | `src/lifecycle/cut_tests.rs` | Dan 2.x | `70f2c0d94` | `membership.py:150-162` | `_cut_partners`: predecessor found by `attempt_of`, not work-order name reuse. |

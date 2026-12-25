@@ -1,6 +1,7 @@
 use super::exact_fields::exact_fields;
 use super::history_from_value::history_from_value;
 use super::list_from_value::list_from_value;
+use super::optional_text_from_value::optional_text_from_value;
 use super::text_from_value::text_from_value;
 use super::texts_from_value::texts_from_value;
 use crate::lifecycle::{Partner, State, WorkOrder};
@@ -31,25 +32,18 @@ pub(crate) fn record_from_value(value: &Value) -> Result<WorkOrder, String> {
     Ok(WorkOrder {
         id: text_from_value(id, "id")?,
         group: text_from_value(group, "group")?,
-        parent: optional_text(parent, "parent")?,
-        attempt_of: optional_text(attempt_of, "attempt_of")?,
+        parent: optional_text_from_value(parent, "parent")?,
+        attempt_of: optional_text_from_value(attempt_of, "attempt_of")?,
         goal: text_from_value(goal, "goal")?,
         done_when: text_from_value(done_when, "done_when")?,
         declared_paths: texts_from_value(declared_paths, "declared_paths")?,
         needs: list_from_value(needs, "needs", need_from_value)?,
         partners: list_from_value(partners, "partners", partner_from_value)?,
-        folder: optional_text(folder, "folder")?,
+        folder: optional_text_from_value(folder, "folder")?,
         state: state_from_value(state)?,
         history: list_from_value(history, "history", history_from_value)?,
         evidence: texts_from_value(evidence, "evidence")?,
     })
-}
-
-fn optional_text(value: &Value, key: &str) -> Result<Option<String>, String> {
-    if value.is_null() {
-        return Ok(None);
-    }
-    text_from_value(value, key).map(Some)
 }
 
 fn need_from_value(value: &Value) -> Result<NeedEntry, String> {
@@ -69,7 +63,7 @@ fn partner_from_value(value: &Value) -> Result<Partner, String> {
     )?;
     Ok(Partner {
         group: text_from_value(group, "group")?,
-        work_order: optional_text(work_order, "work_order")?,
+        work_order: optional_text_from_value(work_order, "work_order")?,
         observed_revision: text_from_value(observed_revision, "observed_revision")?,
     })
 }
