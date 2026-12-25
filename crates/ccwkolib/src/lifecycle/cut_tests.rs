@@ -63,9 +63,25 @@ fn recut_unknown_or_foreign_attempt_refused() {
 
 #[test]
 fn recut_unjoined_predecessor_reads_nothing() {
+    let mut prior = predecessor(false);
+    prior.state = State::Withdrawn;
+    prior.history = vec![HistoryEntry { at: "earlier".into(), actor: "other".into(),
+        event: HistoryEvent::Step(Step::Withdraw { reason: "withdrawn".into() }),
+        priority: Priority::Routine, evidence: vec![] }];
     let mut input = request();
     input.attempt_of = Some("prior".into());
-    assert!(cut(&[predecessor(false)], input, report()).unwrap().partners.is_empty());
+    assert!(cut(&[prior], input, report()).unwrap().partners.is_empty());
+}
+
+#[test]
+fn recut_of_open_order_refused() {
+    for state in [State::Cut, State::Joined, State::ZoneTested, State::Pushed] {
+        let mut prior = predecessor(false);
+        prior.state = state;
+        let mut input = request();
+        input.attempt_of = Some("prior".into());
+        assert_eq!(cut(&[prior], input, report()).unwrap_err().rule, "attempt-still-open");
+    }
 }
 
 #[test]

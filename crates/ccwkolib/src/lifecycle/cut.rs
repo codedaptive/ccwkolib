@@ -62,6 +62,10 @@ fn predecessor_partners(
         let reason = format!("attempt_of names {id:?} in group {:?}, not {group:?}", prior.group);
         return Err(refusal("attempt-other-group", reason));
     }
+    if !matches!(prior.state, State::Closed | State::Withdrawn) {
+        let reason = format!("attempt_of names {id:?}, which is still {:?}", prior.state);
+        return Err(refusal("attempt-still-open", reason));
+    }
     let joined = prior
         .history
         .iter()
