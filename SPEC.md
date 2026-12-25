@@ -181,7 +181,8 @@ runs against both.
    `crates/wuji-types/src/recover_stopped.rs` at d0152587d, `RecoverStopped { closed, error }`)
 5. Concurrency: **OPEN** (§11).
 
-The Rust `Store` trait exposes `read_all`, `read`, `write`, `hold` and `write_batch`. `hold` runs a closure with
+The Rust `Store` trait exposes `read_all`, `read`, `write`, `read_sets`, `read_set`, `write_set`, `hold` and
+`write_batch`. `hold` runs a closure with
 mutable access to the store; ledger cut, apply and need hold it across their reads and writes. `FileStore` uses a
 `.lock` file for this hold; `MemoryStore` runs the closure directly. This does not settle the broader concurrency
 question. `write_batch` writes in order and, on the first error, returns `StoppedBatch` with the completed records
@@ -189,8 +190,9 @@ and the error. Store errors have `Torn`, `Access` or `Io` kinds and a reason; an
 
 `FileStore::open` requires an existing folder and returns an `Access` error if it is absent; it creates nothing.
 `FileStore::create` permits a missing folder, which is created with the lock file when a write or hold needs it.
-Records are JSON files named `<id>.json`; writes use a temporary file in the same folder. The in-memory store exposes its records, an optional write fault and a successful-write
-counter for callers and tests. The isolated dark-modes example uses this library implementation.
+Order records are JSON files named `<id>.json`; set records are in `sets/<name>.json`, separate from orders. Writes
+use a temporary file in the same folder. The in-memory store keeps sets separately from orders and exposes its records,
+an optional write fault and a successful-write counter for callers and tests. The isolated dark-modes example uses this library implementation.
 
 Test cases: `write_is_atomic`, `bad_id_refused`, `id_case_clash_refused`, `mismatched_id_file_reads_absent`, `write_onto_foreign_record_refused`,
 `torn_record_is_skipped`, `torn_named_record_raises`, `access_error_is_raised`,
@@ -272,6 +274,10 @@ ended_at}`. `released_at` and `ended_at` are ISO 8601 times, absent until they h
    renamed set or a changed member list since the cut lands in one of these two refusals. The join's observed
    partners keep the order given (§7 rule 2). These are record-consistency checks, not join policy: they keep a join
    from recording partners the set no longer has, which is the omitted-partner defect.
+
+The Rust ledger provides `ledger_set_name`, `ledger_set_end`, `ledger_set` and `ledger_set_holding`, with set
+records persisted by either store. Set entry points return disabled without store access when the ledger is off.
+Set times use the same calendar validation as reported work-order times (§3).
 
 Dan 2.x fixture `sets_end_absent_set_creates_nothing_dan2x` answers "already ended" for an absent set because Dan
 deletes ended sets. Here an ended set is kept, so Dan's "already ended" is the ended-set case above, and "absent"
