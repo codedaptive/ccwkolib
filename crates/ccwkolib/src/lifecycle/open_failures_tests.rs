@@ -30,6 +30,12 @@ fn entry(event: HistoryEvent) -> HistoryEntry {
     HistoryEntry { at: "2026-12-25T00:00:00Z".into(), actor: "actor".into(), event, priority, evidence: vec![] }
 }
 
+fn timed(at: &str, event: HistoryEvent) -> HistoryEntry {
+    let mut result = entry(event);
+    result.at = at.into();
+    result
+}
+
 fn failure() -> HistoryEvent {
     HistoryEvent::FailedLanding { detail: "conflict".into() }
 }
@@ -79,6 +85,7 @@ fn closed_order_failure_cleared_by_successor_cut() {
     let closed = with_history("A", vec![HistoryEvent::Cut, join(), zone_test(), push(), close(), failure()]);
     let mut successor = order("B");
     successor.attempt_of = Some("A".into());
+    successor.history = vec![entry(HistoryEvent::Cut)];
     let mut unrelated = order("C");
     unrelated.attempt_of = Some("other".into());
     for (label, input, expected) in [
@@ -95,7 +102,29 @@ fn failure_before_close_cleared_by_successor() {
     let before_close = with_history("A-prime", vec![HistoryEvent::Cut, join(), zone_test(), push(), failure(), close()]);
     let mut successor_prime = order("B-prime");
     successor_prime.attempt_of = Some("A-prime".into());
+    successor_prime.history = vec![entry(HistoryEvent::Cut)];
     assert_eq!(open_failures(&[before_close, successor_prime]), Vec::<WorkOrder>::new(), "failure before close with successor");
+}
+
+#[test]
+fn failure_after_successor_cut_stays_open() {
+    for (label, failure_at, successor_history, expected_open) in [
+        ("failure at successor cut", "2026-12-25T02:00:00Z", vec![timed("2026-12-25T02:00:00Z", HistoryEvent::Cut)], false),
+        ("failure after successor cut stays open", "2026-12-25T03:00:00Z", vec![timed("2026-12-25T02:00:00Z", HistoryEvent::Cut)], true),
+        ("successor without cut entry clears nothing", "2026-12-25T00:30:00Z", vec![], true),
+    ] {
+        let mut closed = order("A");
+        closed.history = vec![
+            timed("2026-12-25T00:00:00Z", HistoryEvent::Cut),
+            timed("2026-12-25T01:00:00Z", close()),
+            timed(failure_at, failure()),
+        ];
+        let mut successor = order("B");
+        successor.attempt_of = Some("A".into());
+        successor.history = successor_history;
+        let expected = if expected_open { vec![closed.clone()] } else { vec![] };
+        assert_eq!(open_failures(&[closed, successor]), expected, "{label}");
+    }
 }
 
 #[test]

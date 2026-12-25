@@ -27,10 +27,19 @@ fn has_open_failure(order: &WorkOrder, orders: &[WorkOrder]) -> bool {
             .iter()
             .any(|any_entry| matches!(any_entry.event, HistoryEvent::Step(Step::Close { .. })));
         if closed {
-            return !orders
-                .iter()
-                .any(|other| other.attempt_of.as_deref() == Some(order.id.as_str()));
+            return !orders.iter().any(|other| {
+                other.attempt_of.as_deref() == Some(order.id.as_str())
+                    && cut_at(other).is_some_and(|cut| entry.at.as_str() <= cut)
+            });
         }
         true
     })
+}
+
+fn cut_at(order: &WorkOrder) -> Option<&str> {
+    order
+        .history
+        .iter()
+        .find(|entry| matches!(entry.event, HistoryEvent::Cut))
+        .map(|entry| entry.at.as_str())
 }
