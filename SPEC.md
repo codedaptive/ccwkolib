@@ -85,7 +85,14 @@ Rules:
 3. A fix after `closed` is a new work order.
 4. A failed landing reported by the caller is recorded as a priority-one event in history and returned by the
    open-failures query.
-5. A closed or withdrawn record stays readable. A recut reads its predecessor's partners from it.
+5. A closed or withdrawn record stays readable. A recut is a new work order whose `attempt_of` names its
+   predecessor; ids are never reused.
+   - With no `attempt_of`, no predecessor is read.
+   - If `attempt_of` names an id the store does not hold, or a record in another group, the cut is refused with the
+     rule named.
+   - If the predecessor is in the same group and has a join in its history, the cut's partners default to the
+     predecessor's partners, in order. Partners given in the cut replace that default.
+   - If the predecessor never joined, nothing is read and the cut proceeds.
 
 Test cases, with their source:
 - `second_join_is_refused` (Dan 1.x patrol vs 2.x patrol divergence, `lib/dan/patrol/work_order_records.py`)
@@ -98,7 +105,12 @@ Test cases, with their source:
   `test_land_folders_retire_request.py::test_second_retire_keeps_existing_record_and_input`)
 - `cut_refuses_missing_goal_or_done` (Dan 2.x wo_trees, `test_landing_request_guards.py::test_missing_metadata_precedes_folder_creation`)
 - `recut_cannot_replace_record` (Dan 2.x wo_trees, `test_landing_request_guards.py::test_recut_cannot_replace_or_move_a_folder`)
-- `recut_reads_predecessor_partners` (Dan 2.x `membership.py::_cut_partners`)
+- `recut_reads_predecessor_partners` (Dan 2.x 70f2c0d94 `membership.py:150-162` `_cut_partners`, which finds the
+  predecessor by reusing the wo name; here the link is `attempt_of`)
+- `recut_without_attempt_reads_nothing`
+- `recut_unknown_or_foreign_attempt_refused`
+- `recut_unjoined_predecessor_reads_nothing`
+- `recut_given_partners_win`
 - `failed_landing_is_priority_one`
 
 ## 5. Store contract
@@ -129,8 +141,11 @@ Test cases: `write_is_atomic`, `torn_record_is_skipped`, `access_error_is_raised
    refused. All refusals are reported, not only the first.
 3. A need entry records time, path and actor. It is appended even when the declared scope covers the path.
 4. Gaps are derived at read time: needed paths not in the declared paths, in need order. Nothing stores a gap flag.
-5. The need log reads one JSON object per line; a torn or malformed line is counted as unreadable and the rest
-   read.
+5. The need log holds one entry per line. A blank line (empty or only whitespace) is skipped and not counted. Any
+   other line reads as an entry only when it is a single JSON object with exactly the keys `time`, `path` and
+   `actor`, each once, each a string. Anything else is counted as unreadable: bad or torn JSON, a non-object, a
+   missing, repeated or extra key, a non-string value, or trailing text after the object. The lines after it are
+   still read. (Wuji f881eadc5 `parse_need_log.rs` applies the same exact-keys rule to its six-key record.)
 
 Source: Wuji f881eadc5 `crates/wuji-types/src/folders/{need_path,check_need_paths,gaps}.rs`,
 `crates/folders/src/need/{need_paths,add_needed,need_record_for,encode_need_line,parse_need_log}.rs`. The one rule

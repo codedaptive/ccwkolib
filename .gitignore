@@ -1,4 +1,5 @@
 target/
+cargo-target/
 .ccting/
 .claude/
 .test-record-*
