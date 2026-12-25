@@ -46,7 +46,7 @@ Test cases: `disabled_entry_points_touch_no_store`, `disabled_needs_no_configura
 
 | Field | Meaning | Source |
 |---|---|---|
-| `id` | Work-order identity, unique in the store, independent of any branch or folder | Dan `wo`; Wuji `request` |
+| `id` | Work-order identity, unique in the store ignoring letter case, independent of any branch or folder. It is 1-128 ASCII letters, digits, `.`, `_` or `-`, and does not start with `.`; anything else is refused with `bad-id`. An id that differs from a stored one only in case is refused with `id-clash`, on every disk. | Dan `wo`; Wuji `request` |
 | `group` | Caller-defined grouping (Dan: the zone). No fixed hierarchy. | Dan `zone`; Wuji `zone` |
 | `parent` | Optional link to another work order | Wuji `FolderRecord.parent` |
 | `attempt_of` | Optional link to the work order this one retries | Wuji folders attempts (d0152587d, pending read) |
@@ -64,7 +64,8 @@ boolean (derived, §6), Dan's `v55_set`, `merge_parents`, `held` as a record key
 `.landed.json` / `.retired.json` file-name convention (state lives in `state`).
 
 Every time is UTC text in exactly the form `YYYY-MM-DDTHH:MM:SSZ` (no fractional seconds, no offset), so text order
-is time order. The time must also be a real instant in the Gregorian calendar. The day must exist in its month,
+is time order. The time must also be a real instant in the proleptic Gregorian calendar, so the 400-year leap rule applies to every year from 0000 (a leap
+year). The day must exist in its month,
 with February 29 only in leap years. The hour runs 00-23, and minutes and seconds 00-59, with no leap second. A
 caller-reported time in any other form, or one that names a date that does not exist, is refused with `bad-time`; a
 blank or absent one with `evidence-missing`. Test cases: `time_in_fixed_form_accepted`,
@@ -162,7 +163,11 @@ current store interface and example stand-in do not yet provide the atomic-file 
 One interface; implementations behind it: an atomic-file store and an in-memory stand-in. One contract test suite
 runs against both.
 
-1. A write replaces the whole record atomically: a reader sees the old record or the new one.
+1. A write replaces the whole record atomically: a reader sees the old record or the new one. The atomic-file store
+   writes and flushes a temporary file, then renames it into place, and answers success once the rename succeeds.
+   The folder flush after the rename is best effort, so a power loss right after a success can lose that last
+   write. That is accepted: every transition can be retried, and a repeated close repairs (§4).
+   A read that finds a record file whose stored id does not match the asked id treats it as absent.
    (Dan 1.x/2.x `records.py::save_record`)
 2. A list of records skips a record that vanished or is torn, and raises any other access error. A read of one
    named record that is torn raises; a named record that is absent is reported as not found.
@@ -175,7 +180,8 @@ runs against both.
    `crates/wuji-types/src/recover_stopped.rs` at d0152587d, `RecoverStopped { closed, error }`)
 5. Concurrency: **OPEN** (§11).
 
-Test cases: `write_is_atomic`, `torn_record_is_skipped`, `torn_named_record_raises`, `access_error_is_raised`,
+Test cases: `write_is_atomic`, `bad_id_refused`, `id_case_clash_refused`, `mismatched_id_file_reads_absent`,
+`torn_record_is_skipped`, `torn_named_record_raises`, `access_error_is_raised`,
 `failed_transition_keeps_prior_bytes`, `stopped_batch_returns_completed`.
 
 ## 6. Scope and gaps
@@ -233,7 +239,8 @@ read back by every later step, so no step reconstructs it.
 A landing set is `{name, members: ordered [{group, work_order, released_at}], named_at, squashed: {group: change_id},
 ended_at}`. `released_at` and `ended_at` are ISO 8601 times, absent until they happen. An ended set stays readable.
 
-1. A set needs at least two members; a group is in one set at a time.
+1. A set needs at least two members; a group is in one set at a time. A set name follows the §3 id form and is
+   refused with `bad-id` otherwise.
 2. Each member is released when its work order closes; the set ends at its last member's close; a released member
    stays released. (SPEC v5.5 §17 step 8, ADR 0261, per Designer-Dan.) Two source behaviours are about to change and
    are not carried over: the older end-at-publication code, and the manual set end that releases every member at
@@ -247,6 +254,12 @@ ended_at}`. `released_at` and `ended_at` are ISO 8601 times, absent until they h
    membership is not yet released, but never an ended set with an open member: a set that ends early could let
    its partners land apart, while a late release only delays the end. A `close` on an order that is already closed
    leaves the order unchanged and completes any release and end still missing, so a retried close repairs the gap.
+5. A `join` of an order that belongs to a set must name that set, and is checked against the recorded set; Dan
+   still runs the join (§1). The join is refused, record unchanged, with `set-ended` when the named set has ended,
+   and with `set-mismatch` when the named set does not exist or does not list this order among its members. A
+   renamed set or a changed member list since the cut lands in one of these two refusals. The join's observed
+   partners keep the order given (§7 rule 2). These are record-consistency checks, not join policy: they keep a join
+   from recording partners the set no longer has, which is the omitted-partner defect.
 
 Dan 2.x fixture `sets_end_absent_set_creates_nothing_dan2x` answers "already ended" for an absent set because Dan
 deletes ended sets. Here an ended set is kept, so Dan's "already ended" is the ended-set case above, and "absent"
@@ -259,7 +272,9 @@ Test cases: `end_set_is_repeatable` (`test_land_folders_end_set.py::test_end_rep
 (`::test_end_keeps_replacement_with_same_name`), `member_released_at_close`, `set_ends_at_last_close`,
 `released_member_stays_released`, `group_in_one_set_only`, `set_needs_two_members`,
 `manual_end_releases_only_open_members`, `set_end_on_ended_set_changes_nothing`, `set_end_never_named_not_found`,
-`close_releases_member_and_ends_set_at_last`, `retried_close_completes_missing_release`, `ended_set_never_has_open_member`.
+`close_releases_member_and_ends_set_at_last`, `retried_close_completes_missing_release`, `ended_set_never_has_open_member`, `bad_set_name_refused`,
+`join_refuses_ended_set` (Dan 2.x fixture of the same name), `join_refuses_changed_members` and
+`join_refuses_renamed_set` (Dan 2.x fixtures, both as `set-mismatch`), `join_preserves_resolved_partner_order`.
 
 ## 9. Queries
 
@@ -277,7 +292,8 @@ Both Dans call `ccwko` the way they call `ccwuji` today (Dan 1.x `lib/dan/adapte
 both confirm this is enough.
 
 1. **Transitions.** One command per transition in §4 (`cut`, `join`, `zone-test-pass`, `push-verified`, `close`,
-   `withdraw`) plus `need`, `set-name` and `set-end`. Each records a verified event the caller reports; none runs a
+   `withdraw`) plus `need`, `set-name`, `set-end` and `fail-landing <id>` (time, actor and evidence of a failed
+   landing, recorded per §4 rule 4). Each records a verified event the caller reports; none runs a
    version-control operation. A refused transition exits non-zero with `{"ok": false, "rule": ..., "reason": ...}`
    and the record is left unchanged.
 
@@ -295,13 +311,20 @@ both confirm this is enough.
    Rule ids are stable kebab-case names: `transition-not-allowed`, `already-joined`, `record-exists`,
    `missing-goal-or-done`, `attempt-unknown`, `attempt-other-group`, `attempt-still-open`, `bad-path`, `no-paths`, `set-too-small`,
    `group-in-other-set`, `evidence-missing` (a required evidence field, time or actor is blank or absent),
-`store-not-named` (enabled with no store named), `bad-time` (a reported time not in the §3 form). A new rule adds a new id and never renames one.
+`store-not-named` (enabled with no store named), `bad-time` (a reported time not in the §3 form), `bad-id` (an id outside the §3 form), `id-clash` (an id equal to
+a stored one ignoring case), `set-ended`, `set-mismatch` (§8 rule 5). A new rule adds a new id and never renames one.
 2. **Bulk read.** One `list` call returns every open work order with its state, partners, last outcomes and gaps;
    `list --set <name>` returns that landing set whole, members with their records, and exits 4 if it was never
    named. Dan's patrol (Dan 1.x `squash_held.py`, `unanswered_requests.py`, `stalled_work_orders.py`,
    `review_waits.py`), the queue pass and the dirty-folder list at cut, at landing and at lead start each use one
    `list` call, never one process per record.
 3. **Single read.** `show <id>` for one record.
+4. **Open failures.** `failures` returns every open failed landing (§4 rule 4) in one call.
+5. **Missing store.** A read (`show`, `list`, `failures`) given a store folder that does not exist exits 5, names
+   the missing store and creates nothing. Only `cut`, the first write, creates the store folder.
+
+Test cases: `fail_landing_recorded_and_listed_by_failures`, `read_of_missing_store_exits_5_and_creates_nothing`,
+`first_cut_creates_store`.
 
 Call volume, as estimated by the Dan designers (not measured): Dan 2.x #9438 gives 3-10 reads and 2-5 transitions per
 request, plus one list per queue pass. Dan 1.x #54506 gives a few reads and writes per event across 26 landing
