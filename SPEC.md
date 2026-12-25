@@ -187,8 +187,9 @@ mutable access to the store; ledger cut, apply and need hold it across their rea
 question. `write_batch` writes in order and, on the first error, returns `StoppedBatch` with the completed records
 and the error. Store errors have `Torn`, `Access` or `Io` kinds and a reason; an absent named record is `None`.
 
-`FileStore::open` creates the folder and lock file. Records are JSON files named `<id>.json`; writes use a temporary
-file in the same folder. The in-memory store exposes its records, an optional write fault and a successful-write
+`FileStore::open` requires an existing folder and returns an `Access` error if it is absent; it creates nothing.
+`FileStore::create` permits a missing folder, which is created with the lock file when a write or hold needs it.
+Records are JSON files named `<id>.json`; writes use a temporary file in the same folder. The in-memory store exposes its records, an optional write fault and a successful-write
 counter for callers and tests. The isolated dark-modes example uses this library implementation.
 
 Test cases: `write_is_atomic`, `bad_id_refused`, `id_case_clash_refused`, `mismatched_id_file_reads_absent`, `write_onto_foreign_record_refused`,
