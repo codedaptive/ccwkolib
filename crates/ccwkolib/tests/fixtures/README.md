@@ -72,7 +72,7 @@ Count: 43.
 | `gaps_keep_need_order` | gaps in need order | `crates/wuji-types/src/folders/gaps_tests.rs:38` |
 | `garbage_need_line_counted` | garbage line counted | `crates/folders/src/need/parse_need_log_tests.rs:14` |
 | `line_break_refused` | line break in path | `crates/wuji-types/src/folders/need_path_tests.rs:16` |
-| `need_already_recorded_adds_nothing` | repeat need ignored | `crates/folders/src/need/add_needed_tests.rs:37` |
+| `need_already_recorded_adds_nothing` | repeat need ignored | `crates/folders/src/need/add_needed_tests.rs` `a_path_already_needed_answers_none` |
 | `need_call_dedupes_after_cleaning` | duplicates after cleaning | `crates/folders/src/need/need_paths_tests.rs:12` |
 | `need_call_names_first_refused_path` | first bad path named | `crates/folders/src/need/need_paths_tests.rs:15` |
 | `need_call_with_refused_path_is_refused` | one bad path refuses call | `crates/folders/src/need/need_paths_tests.rs:14` |
@@ -269,6 +269,18 @@ Count: 95.
 | `cut_partners_refusals` | none | none | 1.x needs absent request-validation modules; 2.x own-work detection depends on history. A mocked conflict is covered by `cut_partner_conflict_leaves_no_record_dan2x`. |
 | `request_partners` | none | none | No direct assertion; 1.x lacks the modules involved. |
 
+## Fixtures whose source side the spec rejects
+
+`tests/fixtures_drive.rs` (`skipped_side_rejected_by_spec`) does not run these, because the spec rules against the behaviour they record. They stay as source evidence.
+
+| Fixture | Rejected by |
+|---|---|
+| `clean_failure_leaves_order_open_dan2x` | spec section 4 rule 2: a failed clean still closes the order |
+| `cut_recut_keeps_closed_prior_goal_and_done_dan2x` | spec section 4 rule 5: a recut is a new work order; ids are never reused |
+| `cut_recut_keeps_open_prior_goal_and_done_dan2x` | spec section 4 rule 5: a recut is a new work order; ids are never reused |
+| `sets_end_during_release_dan2x` | spec section 8 rule 2: a manual end releases only the members still open |
+| `sets_end_set_is_repeatable_dan2x` | spec section 8 rule 2: a manual end releases only the members still open |
+
 ## Pre-change fixtures
 
 These 1.x fixtures are marked `pre_change`:
@@ -282,7 +294,7 @@ These 1.x fixtures are marked `pre_change`:
 
 All of this behaviour is about to change. Set end at publication and manual set end (the two 1.x `sets_end_` fixtures) belong to spec section 8 rule 2. Join exit 6 and manual folder remove (the other four) belong to spec section 4 rule 2 (close follows push_verified at once; a kept folder still closes) and section 5 rule 3.
 
-The 2.x `sets_end_set_is_repeatable_dan2x` and `sets_end_during_release_dan2x` also show a manual set end releasing every member at once, which spec section 8 rule 2 replaces. They are not marked `pre_change`: that mark covers only the 1.x behaviour named as about to change, and no change to the 2.x set end has been named.
+The 2.x `sets_end_set_is_repeatable_dan2x` and `sets_end_during_release_dan2x` also show a manual set end releasing every member at once, which spec section 8 rule 2 replaces. They are not marked `pre_change`, because that mark covers only the 1.x behaviour named as about to change. They are listed under "Fixtures whose source side the spec rejects".
 
 ## Source behaviour with no fixture
 

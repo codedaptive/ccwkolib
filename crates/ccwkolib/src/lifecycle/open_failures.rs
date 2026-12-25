@@ -13,19 +13,24 @@ fn has_open_failure(order: &WorkOrder, orders: &[WorkOrder]) -> bool {
         if !matches!(entry.event, HistoryEvent::FailedLanding { .. }) {
             return false;
         }
-        let closed_then = order.history[..index]
-            .iter()
-            .any(|earlier| matches!(earlier.event, HistoryEvent::Step(Step::Close { .. })));
-        if closed_then {
-            return !orders
-                .iter()
-                .any(|other| other.attempt_of.as_deref() == Some(order.id.as_str()));
-        }
-        !order.history[index + 1..].iter().any(|later| {
+        let cleared_later = order.history[index + 1..].iter().any(|later| {
             matches!(
                 later.event,
                 HistoryEvent::Step(Step::PushVerified { .. } | Step::Withdraw { .. })
             )
-        })
+        });
+        if cleared_later {
+            return false;
+        }
+        let closed = order
+            .history
+            .iter()
+            .any(|any_entry| matches!(any_entry.event, HistoryEvent::Step(Step::Close { .. })));
+        if closed {
+            return !orders
+                .iter()
+                .any(|other| other.attempt_of.as_deref() == Some(order.id.as_str()));
+        }
+        true
     })
 }

@@ -77,21 +77,25 @@ fn failure_cleared_by_withdraw() {
 #[test]
 fn closed_order_failure_cleared_by_successor_cut() {
     let closed = with_history("A", vec![HistoryEvent::Cut, join(), zone_test(), push(), close(), failure()]);
-    let before_close = with_history("A-prime", vec![HistoryEvent::Cut, join(), zone_test(), push(), failure(), close()]);
     let mut successor = order("B");
     successor.attempt_of = Some("A".into());
     let mut unrelated = order("C");
     unrelated.attempt_of = Some("other".into());
-    let mut successor_prime = order("B-prime");
-    successor_prime.attempt_of = Some("A-prime".into());
     for (label, input, expected) in [
         ("closed failure without successor", vec![closed.clone()], vec![closed.clone()]),
         ("closed failure with successor", vec![closed.clone(), successor], vec![]),
         ("closed failure with unrelated attempt", vec![closed.clone(), unrelated], vec![closed]),
-        ("failure before close with successor", vec![before_close.clone(), successor_prime], vec![before_close]),
     ] {
         assert_eq!(open_failures(&input), expected, "{label}");
     }
+}
+
+#[test]
+fn failure_before_close_cleared_by_successor() {
+    let before_close = with_history("A-prime", vec![HistoryEvent::Cut, join(), zone_test(), push(), failure(), close()]);
+    let mut successor_prime = order("B-prime");
+    successor_prime.attempt_of = Some("A-prime".into());
+    assert_eq!(open_failures(&[before_close, successor_prime]), Vec::<WorkOrder>::new(), "failure before close with successor");
 }
 
 #[test]
