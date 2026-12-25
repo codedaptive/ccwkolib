@@ -39,6 +39,12 @@ impl StoreUnderTest for FileHarness {
         fs::write(folder.join(format!("{name}.json")), b"{").unwrap();
     }
 
+    fn plant_set_bytes(&mut self, name: &str, bytes: &[u8]) {
+        let folder = self.folder.join("sets");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join(format!("{name}.json")), bytes).unwrap();
+    }
+
     fn set_bytes(&self, name: &str) -> Option<Vec<u8>> {
         fs::read(self.folder.join("sets").join(format!("{name}.json"))).ok()
     }

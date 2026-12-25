@@ -6,6 +6,7 @@ pub fn check_join_set(
     sets: &[LandingSet],
     order: &WorkOrder,
     named: Option<&str>,
+    records: &[WorkOrder],
 ) -> Result<(), Refusal> {
     let Some(name) = named else {
         return match sets.iter().find(|set| lists(set, order)) {
@@ -37,7 +38,42 @@ pub fn check_join_set(
             order.id
         )));
     }
+    check_partner_orders(set, order, records)
+}
+
+fn check_partner_orders(set: &LandingSet, order: &WorkOrder, records: &[WorkOrder]) -> Result<(), Refusal> {
+    for partner in &order.partners {
+        let Some(w) = &partner.work_order else {
+            continue;
+        };
+        for m in set.members.iter().filter(|member| member.group == partner.group) {
+            if *w != m.work_order && !succeeds(w, &m.work_order, &partner.group, records) {
+                return Err(mismatch(format!(
+                    "partner work order {w:?} of group {:?} is not work order {:?} or a successor of it",
+                    partner.group, m.work_order
+                )));
+            }
+        }
+    }
     Ok(())
+}
+
+fn succeeds(id: &str, ancestor: &str, group: &str, records: &[WorkOrder]) -> bool {
+    let mut current = id;
+    for _ in records {
+        let Some(previous) = records
+            .iter()
+            .find(|record| record.id == current && record.group == group)
+            .and_then(|record| record.attempt_of.as_deref())
+        else {
+            return false;
+        };
+        if previous == ancestor {
+            return true;
+        }
+        current = previous;
+    }
+    false
 }
 
 fn lists(set: &LandingSet, order: &WorkOrder) -> bool {

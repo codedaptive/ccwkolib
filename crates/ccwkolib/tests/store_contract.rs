@@ -196,6 +196,17 @@ fn torn_set_is_skipped_and_raised_by_name<H: StoreUnderTest>() {
     assert_eq!(harness.store().read_set("absent").unwrap(), None);
 }
 
+fn write_set_onto_foreign_set_refused<H: StoreUnderTest>() {
+    let mut harness = H::new();
+    harness.store().write_set(&set("pair")).unwrap();
+    harness.plant_set_bytes("other", &harness.set_bytes("pair").unwrap());
+    let before = harness.set_bytes("other").unwrap();
+    let error = harness.store().write_set(&set("other")).unwrap_err();
+    assert_eq!(error.kind, StoreErrorKind::Access);
+    assert!(error.reason.starts_with("foreign-record"), "{}", error.reason);
+    assert_eq!(harness.set_bytes("other"), Some(before));
+}
+
 fn failed_set_write_keeps_prior_bytes<H: StoreUnderTest>() {
     let mut harness = H::new();
     let mut set = set("pair");
@@ -267,6 +278,8 @@ macro_rules! contract {
             fn torn_set_is_skipped_and_raised_by_name() { super::torn_set_is_skipped_and_raised_by_name::<$harness>(); }
             #[test]
             fn failed_set_write_keeps_prior_bytes() { super::failed_set_write_keeps_prior_bytes::<$harness>(); }
+            #[test]
+            fn write_set_onto_foreign_set_refused() { super::write_set_onto_foreign_set_refused::<$harness>(); }
             #[test]
             fn bad_set_name_refused_by_store() { super::bad_set_name_refused_by_store::<$harness>(); }
             #[test]

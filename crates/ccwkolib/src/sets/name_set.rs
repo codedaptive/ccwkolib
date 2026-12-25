@@ -17,6 +17,12 @@ pub fn name_set(
         });
     }
     refuse_case_clash(existing, name)?;
+    if existing.iter().any(|set| set.name == name && set.ended_at.is_none()) {
+        return Err(Refusal {
+            rule: "set-open".to_string(),
+            reason: format!("the set {name:?} has not ended"),
+        });
+    }
     for set in existing.iter().filter(|set| set.name != name) {
         if let Some(member) = members
             .iter()

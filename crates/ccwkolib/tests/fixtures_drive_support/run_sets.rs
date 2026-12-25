@@ -1,11 +1,16 @@
 use std::fs;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use ccwkolib::{ledger_apply, ledger_set_end, ledger_set_holding, Answer, FileStore, LandingSet, Ledger, MemoryRecord, MemoryStore, Partner, Report, SetMember, Step, Store};
+use ccwkolib::{ledger_apply, ledger_set_end, ledger_set_holding, Answer, FileStore, LandingSet, Ledger, MemoryRecord, MemoryStore, Partner, Report, SetMember, Step, Store, WorkOrder};
 use serde_json::{json, Value};
 use super::scope_record;
 
 const TIME: &str = "2026-01-01T00:00:00Z";
+const JOIN_REFUSALS: [(&str, &str); 3] = [
+    ("join_refuses_ended_set_dan2x", "set-ended"),
+    ("join_refuses_changed_members_dan2x", "set-mismatch"),
+    ("join_refuses_renamed_set_dan2x", "set-mismatch"),
+];
 
 struct FixtureFolder(std::path::PathBuf);
 
@@ -77,6 +82,29 @@ fn run<S: Store>(case: &Value, mut store: S, bytes: impl Fn(&S, &str) -> Vec<u8>
     }
 }
 
+fn join_refusal(case: &Value) -> &str {
+    let name = case["name"].as_str().unwrap();
+    case["expected"]["refused"]["rule"].as_str()
+        .or_else(|| JOIN_REFUSALS.iter().find(|(refused, _)| *refused == name).map(|(_, rule)| *rule))
+        .unwrap_or_else(|| panic!("no refusal rule for the join case {name}"))
+}
+
+fn write_successors<S: Store>(store: &mut S, order: &WorkOrder, set: &LandingSet) {
+    for partner in &order.partners {
+        let Some(id) = &partner.work_order else { continue };
+        let Some(member) = set.members.iter().find(|member| member.group == partner.group) else { continue };
+        if *id != member.work_order {
+            store.write(&WorkOrder {
+                id: id.clone(),
+                group: partner.group.clone(),
+                attempt_of: Some(member.work_order.clone()),
+                partners: vec![],
+                ..order.clone()
+            }).unwrap();
+        }
+    }
+}
+
 fn join<S: Store>(case: &Value, mut store: S, bytes: impl Fn(&S, &str) -> Vec<u8>) {
     let input = &case["input"];
     let mut order = scope_record(&input["record"]);
@@ -87,17 +115,20 @@ fn join<S: Store>(case: &Value, mut store: S, bytes: impl Fn(&S, &str) -> Vec<u8
     }).collect();
     store.write(&order).unwrap();
     let name = input.get("initial_set").unwrap_or(&input["set"])["name"].as_str().unwrap();
-    let ended = case["name"] == "join_refuses_ended_set_dan2x";
-    let mut set = fixture_set(if ended { &input["initial_set"] } else { input.get("current_set").unwrap_or(&input["set"]) });
-    if ended { set.ended_at = Some(TIME.into()); }
+    let set = if input.get("current_set").is_some_and(Value::is_null) {
+        LandingSet { ended_at: Some(TIME.into()), ..fixture_set(&input["initial_set"]) }
+    } else {
+        fixture_set(input.get("current_set").unwrap_or(&input["set"]))
+    };
     store.write_set(&set).unwrap();
+    write_successors(&mut store, &order, &set);
     let before = bytes(&store, &order.id);
     let mut ledger = Ledger::Enabled(store);
     let answer = ledger_apply(&mut ledger, &order.id, Step::Join { revision: "fixture".into(), set: Some(name.into()) }, Report { at: TIME.into(), actor: "fixture".into(), evidence: vec![] });
     let Ledger::Enabled(store) = ledger else { panic!("disabled") };
     if case["expected"].get("refused").is_some() {
         let Answer::Refused(refusal) = answer else { panic!("expected refusal, got {answer:?}") };
-        assert_eq!(refusal.rule, if ended { "set-ended" } else { "set-mismatch" });
+        assert_eq!(refusal.rule, join_refusal(case));
         assert_eq!(bytes(&store, &order.id), before);
         return;
     }

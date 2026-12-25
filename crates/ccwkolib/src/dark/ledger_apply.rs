@@ -1,6 +1,6 @@
 use super::{Answer, Ledger, Store, StoreError};
 use crate::lifecycle::{apply, check_id, Report, Step, WorkOrder};
-use crate::sets::{check_join_set, release_member};
+use crate::sets::{check_join_set, release_member, LandingSet};
 
 pub fn ledger_apply<S: Store>(
     ledger: &mut Ledger<S>,
@@ -24,20 +24,44 @@ pub fn ledger_apply<S: Store>(
                 Err(refusal) => return Ok(Answer::Refused(refusal)),
             };
             if let Step::Join { set, .. } = &step {
-                if let Err(refusal) = check_join_set(&store.read_sets()?, &order, set.as_deref()) {
+                let sets = store.read_sets()?;
+                let records = match set.as_deref().and_then(|name| sets.iter().find(|named| named.name == name)) {
+                    Some(named) => read_partner_chains(store, &order, named)?,
+                    None => Vec::new(),
+                };
+                if let Err(refusal) = check_join_set(&sets, &order, set.as_deref(), &records) {
                     return Ok(Answer::Refused(refusal));
                 }
             }
             if updated != order {
                 store.write(&updated)?;
             }
-            if matches!(step, Step::Close { .. }) {
+            if matches!(step, Step::Close { .. } | Step::Withdraw { .. }) {
                 release_members(store, &order, &report.at)?;
             }
             Ok(Answer::Done(updated))
         })
         .flatten()
         .unwrap_or_else(Answer::StoreFailed)
+}
+
+fn read_partner_chains(store: &impl Store, order: &WorkOrder, set: &LandingSet) -> Result<Vec<WorkOrder>, StoreError> {
+    let mut records: Vec<WorkOrder> = Vec::new();
+    for partner in order.partners.iter().filter(|partner| {
+        !set.members.iter().any(|member| {
+            member.group == partner.group && partner.work_order.as_deref() == Some(member.work_order.as_str())
+        })
+    }) {
+        let mut next = partner.work_order.clone();
+        while let Some(id) = next.filter(|id| records.iter().all(|record| record.id != *id)) {
+            let Some(record) = store.read(&id)? else {
+                break;
+            };
+            next = record.attempt_of.clone();
+            records.push(record);
+        }
+    }
+    Ok(records)
 }
 
 fn release_members(store: &mut impl Store, order: &WorkOrder, at: &str) -> Result<(), StoreError> {
