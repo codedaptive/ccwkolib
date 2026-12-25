@@ -64,9 +64,12 @@ boolean (derived, §6), Dan's `v55_set`, `merge_parents`, `held` as a record key
 `.landed.json` / `.retired.json` file-name convention (state lives in `state`).
 
 Every time is UTC text in exactly the form `YYYY-MM-DDTHH:MM:SSZ` (no fractional seconds, no offset), so text order
-is time order. A caller-reported time in any other form is refused with `bad-time`; a blank or absent one with
-`evidence-missing`. Test cases: `time_in_fixed_form_accepted`, `fractional_or_offset_time_refused`,
-`blank_time_is_evidence_missing`.
+is time order. The time must also be a real instant in the Gregorian calendar. The day must exist in its month,
+with February 29 only in leap years. The hour runs 00-23, and minutes and seconds 00-59, with no leap second. A
+caller-reported time in any other form, or one that names a date that does not exist, is refused with `bad-time`; a
+blank or absent one with `evidence-missing`. Test cases: `time_in_fixed_form_accepted`,
+`fractional_or_offset_time_refused`, `blank_time_is_evidence_missing`, `impossible_date_refused` (2026-02-30,
+2026-04-31), `leap_day_only_in_leap_year` (2028-02-29 accepted, 2026-02-29 refused).
 
 The current report validator checks the fixed byte layout and numeric ranges for month, day, hour, minute and second,
 but does not check calendar validity: for example, it accepts `2026-02-30T12:00:00Z`. A blank time or actor is
