@@ -155,7 +155,10 @@ refuses a successor whose predecessor is still open, so successors created throu
 end. For successor clearing, `open_failures` compares each failure's time text lexicographically with the successor's
 first cut-entry time; equal text counts as cleared, and a successor with no cut entry clears nothing. The ledger wraps
 cut, transition and need operations over the caller's store; a refused operation does not write an updated record.
-The library provides both in-memory and atomic-file implementations of the store interface.
+For a repeated withdraw, `apply` validates the report time and actor, then returns the unchanged order without
+checking the reason; the ledger completes any missing set release and end. A withdraw on a closed order or a close
+on a withdrawn order is refused. The library provides both in-memory and atomic-file implementations of the store
+interface.
 
 ## 5. Store contract
 
