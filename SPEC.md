@@ -166,7 +166,7 @@ Test cases: `write_is_atomic`, `torn_record_is_skipped`, `torn_named_record_rais
    refused. All refusals are reported, not only the first.
 3. A need entry records time, path and actor. The log is append-only: an entry is appended even when the declared
    scope covers the path, and again when the path was needed before. Wuji adds nothing for a path already needed
-   (`need_already_recorded_adds_nothing`); that is not carried over. Repeat needs are history, and §6 rule 4
+   (f881eadc5 `crates/folders/src/need/add_needed_tests.rs::a_path_already_needed_answers_none`); that is not carried over. Repeat needs are history, and §6 rule 4
    deduplicates them on read.
 4. Gaps are derived at read time: needed paths not in the declared paths, each once at its first need, in need order.
    Nothing stores a gap flag.
@@ -210,7 +210,8 @@ read back by every later step, so no step reconstructs it.
 
 ## 8. Landing sets
 
-A landing set is `{name, members: ordered [{group, work_order}], named_at, squashed: {group: change_id}}`.
+A landing set is `{name, members: ordered [{group, work_order, released_at}], named_at, squashed: {group: change_id},
+ended_at}`. `released_at` and `ended_at` are ISO 8601 times, absent until they happen. An ended set stays readable.
 
 1. A set needs at least two members; a group is in one set at a time.
 2. Each member is released when its work order closes; the set ends at its last member's close; a released member
@@ -218,7 +219,16 @@ A landing set is `{name, members: ordered [{group, work_order}], named_at, squas
    are not carried over: the older end-at-publication code, and the manual set end that releases every member at
    once (Dan 1.x and 2.x `set_command.py` `--end`, `sets.py::end_set`). A manual end in ccwkolib records the end and
    releases only the members still open, leaving the ones already released as they are.
-3. Ending is repeatable; ending an absent set creates nothing; a replacement set under the same name is kept.
+3. Ending is repeatable: `set-end` on an ended set succeeds and changes nothing. `set-end` on a set that was never
+   named exits 4 (not found) and creates nothing. A replacement set under the same name is kept.
+4. The library's `close` transition releases the closing order's membership and, when that leaves no open member,
+   sets `ended_at`. The order and its set change in one command. If the store cannot write both atomically, it
+   writes the set first and the order's close last, so a retried close repeats a release that is already
+   recorded, which rule 2 makes harmless.
+
+Dan 2.x fixture `sets_end_absent_set_creates_nothing_dan2x` answers "already ended" for an absent set because Dan
+deletes ended sets. Here an ended set is kept, so Dan's "already ended" is the ended-set case above, and "absent"
+means never named.
 
 Source: Dan 1.x 91d8e7e9b and Dan 2.x 70f2c0d94 `lib/dan/landing/folders/{sets,set_command,membership}.py`.
 
@@ -226,7 +236,8 @@ Test cases: `end_set_is_repeatable` (`test_land_folders_end_set.py::test_end_rep
 `end_absent_set_creates_nothing` (`::test_end_without_set_file_does_not_create_one`), `replacement_set_kept`
 (`::test_end_keeps_replacement_with_same_name`), `member_released_at_close`, `set_ends_at_last_close`,
 `released_member_stays_released`, `group_in_one_set_only`, `set_needs_two_members`,
-`manual_end_releases_only_open_members`.
+`manual_end_releases_only_open_members`, `set_end_on_ended_set_changes_nothing`, `set_end_never_named_not_found`,
+`close_releases_member_and_ends_set_at_last`, `retried_close_repeats_release_harmlessly`.
 
 ## 9. Queries
 
@@ -263,8 +274,9 @@ both confirm this is enough.
    `missing-goal-or-done`, `attempt-unknown`, `attempt-other-group`, `bad-path`, `no-paths`, `set-too-small`,
    `group-in-other-set`, `evidence-missing` (a required evidence field, time or actor is blank or absent),
 `store-not-named` (enabled with no store named). A new rule adds a new id and never renames one.
-2. **Bulk read.** One `list` call returns every open work order with its state, partners, last outcomes and gaps, or
-   one landing set whole. Dan's patrol (Dan 1.x `squash_held.py`, `unanswered_requests.py`, `stalled_work_orders.py`,
+2. **Bulk read.** One `list` call returns every open work order with its state, partners, last outcomes and gaps;
+   `list --set <name>` returns that landing set whole, members with their records, and exits 4 if it was never
+   named. Dan's patrol (Dan 1.x `squash_held.py`, `unanswered_requests.py`, `stalled_work_orders.py`,
    `review_waits.py`), the queue pass and the dirty-folder list at cut, at landing and at lead start each use one
    `list` call, never one process per record.
 3. **Single read.** `show <id>` for one record.

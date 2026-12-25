@@ -1,12 +1,12 @@
 CARGO ?= cargo
-TIER = $(or $(strip $(GROUP)),$(filter unit integration all,$(CLASS)),unit)
+TIER = $(or $(strip $(GROUP)),$(filter unit integration validation all,$(CLASS)),unit)
 TING_DIR = $(CURDIR)/.ccting
 .PHONY: check clippy test-one test clean tingclean
 
-kind_args = $(if $(filter unit,$(1)),--lib,$(if $(filter integration,$(1)),--test *,$(if $(filter all,$(1)),--lib --test *,BAD)))
+kind_args = $(if $(filter unit,$(1)),--lib,$(if $(filter integration,$(1)),--test *,$(if $(filter validation,$(1)),--features ccwko/validation --test validation_*,$(if $(filter all,$(1)),--lib --test *,BAD))))
 
 define run_counted
-	@set -f; args="$(2)"; case "$$args" in *BAD*) echo "$(1): unknown tier, use unit, integration or all"; exit 2 ;; esac; \
+	@set -f; args="$(2)"; case "$$args" in *BAD*) echo "$(1): unknown tier, use unit, integration, validation or all"; exit 2 ;; esac; \
 	out=$$($(CARGO) test --offline $$args $(CARGO_TEST_ARGS) 2>&1); rc=$$?; printf '%s\n' "$$out"; \
 	[ $$rc -eq 0 ] || exit $$rc; \
 	n=$$(printf '%s\n' "$$out" | sed -n 's/^test result: ok\. \([0-9][0-9]*\) passed.*/\1/p' | awk '{s+=$$1} END {print s+0}'); \
