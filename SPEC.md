@@ -89,9 +89,12 @@ Rules:
 3. A fix after `closed` is a new work order.
 4. A failed landing reported by the caller is recorded as a priority-one event in history. It stays open, and the
    open-failures query returns it, until one of these clears it:
-   - on an order that is not closed: a later `push_verified` or `withdraw` on the same order;
-   - on a closed order: the cut of a new work order whose `attempt_of` names it.
-   Any later entry that is not one of these leaves the failure open; "open" never means "the last history entry".
+   - on an order that is not closed when the entry is recorded: a later `push_verified` or `withdraw` on the same
+     order;
+   - once the order is closed: the cut of a new work order whose `attempt_of` names it clears every failure still
+     open on it, whether that failure was recorded before or after the close.
+   Each clearing entry is judged at the moment it is recorded. A failure cleared by a push stays cleared when the order
+   later closes. Any later entry that is not one of these leaves the failure open; "open" never means "the last history entry".
    A cleared failure stays in history.
 5. A closed or withdrawn record stays readable. A recut is a new work order whose `attempt_of` names its
    predecessor; ids are never reused.
@@ -124,6 +127,8 @@ Test cases, with their source:
 - `failure_cleared_by_withdraw`
 - `closed_order_failure_cleared_by_successor_cut`
 - `failure_stays_open_after_other_entries`
+- `failure_cleared_by_push_stays_cleared_after_close`
+- `failure_before_close_cleared_by_successor`
 - `failed_clean_still_closes_with_evidence`
 
 The Rust slice provides `cut`, `apply`, `record_failed_landing` and `open_failures` over work-order values. The
