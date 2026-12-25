@@ -76,11 +76,14 @@ States: `cut`, `joined`, `zone_tested`, `pushed`, `closed`, `withdrawn`.
 | zone_test_pass | joined | a passing zone-test result for the joined revision |
 | push_verified | zone_tested | the pushed revision and the matching remote revision read back |
 | close | pushed | folder removal outcome (`removed`, or `kept` with the entries that blocked it) |
+| close (repeat) | closed | none; the order is left unchanged and any missing set release and end is completed (§8 rule 4) |
 | withdraw | cut, joined | reason and actor |
 
 Rules:
 1. A transition not in the table is refused, and the record is unchanged. A second `join` on a joined work order is
-   refused at the record. This is the repeated-join fix.
+   refused at the record. This is the repeated-join fix. A repeated `close` is the one repeat that succeeds: it
+   changes nothing on the order (its first close evidence and time stand), so a caller retrying after a crash
+   gets exit 0, and the repeat repairs a set release left missing (§8 rule 4).
 2. `close` follows `push_verified` immediately, never waits for integration, and is the only way to `closed`. A kept
    folder still closes the work order; the history names what was kept. A failed completion clean also closes it,
    with the clean's failure recorded as close evidence. Dan 2.x leaves such an order open
@@ -114,7 +117,8 @@ Test cases, with their source:
 - `close_requires_push_read_back` (Dan 2.x folders: "A passing zone removes its joined folders only after pushing
   its commit and reading back the matching remote SHA", `test_land_folders_zone_push.py::test_land_zone`)
 - `close_with_kept_folder_still_closes` (Dan 1.x `retirement.py::_retire` kept-folder branch)
-- `second_close_keeps_saved_record` (Dan 2.x folders: "A second retirement keeps the saved record",
+- `second_close_keeps_saved_record`: succeeds with the order byte-for-byte unchanged (Dan 2.x folders: "A second
+  retirement keeps the saved record",
   `test_land_folders_retire_request.py::test_second_retire_keeps_existing_record_and_input`)
 - `cut_refuses_missing_goal_or_done` (Dan 2.x wo_trees, `test_landing_request_guards.py::test_missing_metadata_precedes_folder_creation`)
 - `recut_cannot_replace_record` (Dan 2.x wo_trees, `test_landing_request_guards.py::test_recut_cannot_replace_or_move_a_folder`)
