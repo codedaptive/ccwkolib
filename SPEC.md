@@ -85,8 +85,12 @@ Rules:
    (`clean_failure_leaves_order_open_dan2x`), and that behaviour is not carried over. Nothing waits on a manual
    removal. This is the delayed-removal fix.
 3. A fix after `closed` is a new work order.
-4. A failed landing reported by the caller is recorded as a priority-one event in history and returned by the
-   open-failures query.
+4. A failed landing reported by the caller is recorded as a priority-one event in history. It stays open, and the
+   open-failures query returns it, until one of these clears it:
+   - on an order that is not closed: a later `push_verified` or `withdraw` on the same order;
+   - on a closed order: the cut of a new work order whose `attempt_of` names it.
+   Any later entry that is not one of these leaves the failure open; "open" never means "the last history entry".
+   A cleared failure stays in history.
 5. A closed or withdrawn record stays readable. A recut is a new work order whose `attempt_of` names its
    predecessor; ids are never reused.
    - With no `attempt_of`, no predecessor is read.
@@ -114,6 +118,10 @@ Test cases, with their source:
 - `recut_unjoined_predecessor_reads_nothing`
 - `recut_given_partners_win`
 - `failed_landing_is_priority_one`
+- `failure_cleared_by_later_push_verified`
+- `failure_cleared_by_withdraw`
+- `closed_order_failure_cleared_by_successor_cut`
+- `failure_stays_open_after_other_entries`
 - `failed_clean_still_closes_with_evidence`
 
 ## 5. Store contract
@@ -240,7 +248,8 @@ both confirm this is enough.
 
    Rule ids are stable kebab-case names: `transition-not-allowed`, `already-joined`, `record-exists`,
    `missing-goal-or-done`, `attempt-unknown`, `attempt-other-group`, `bad-path`, `no-paths`, `set-too-small`,
-   `group-in-other-set`. A new rule adds a new id and never renames one.
+   `group-in-other-set`, `evidence-missing` (a required evidence field, time or actor is blank or absent),
+`store-not-named` (enabled with no store named). A new rule adds a new id and never renames one.
 2. **Bulk read.** One `list` call returns every open work order with its state, partners, last outcomes and gaps, or
    one landing set whole. Dan's patrol (Dan 1.x `squash_held.py`, `unanswered_requests.py`, `stalled_work_orders.py`,
    `review_waits.py`), the queue pass and the dirty-folder list at cut, at landing and at lead start each use one
