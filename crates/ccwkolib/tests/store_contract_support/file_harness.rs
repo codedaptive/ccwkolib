@@ -16,10 +16,19 @@ impl StoreUnderTest for FileHarness {
 
     fn new() -> Self {
         let folder = temp_folder();
-        let mut store = FileStore::create(&folder).unwrap();
-        store.hold(|_| ()).unwrap();
+        fs::create_dir(&folder).unwrap();
+        let mut store = FileStore::open(&folder).unwrap();
+        store.create_if_missing().unwrap();
         Self { ledger: Ledger::Enabled(store), folder }
     }
+
+    fn missing() -> Self {
+        let folder = temp_folder();
+        let store = FileStore::open(&folder).unwrap();
+        Self { ledger: Ledger::Enabled(store), folder }
+    }
+
+    fn initially_exists() -> bool { false }
 
     fn ledger(&mut self) -> &mut Ledger<Self::Store> {
         &mut self.ledger
@@ -70,7 +79,7 @@ impl StoreUnderTest for FileHarness {
     }
 
     fn residue(&self) -> Option<Vec<String>> {
-        let mut entries: Vec<_> = fs::read_dir(&self.folder).unwrap()
+        let mut entries: Vec<_> = fs::read_dir(&self.folder).ok()?
             .map(|entry| entry.unwrap().file_name().into_string().unwrap()).collect();
         entries.sort();
         Some(entries)
@@ -79,6 +88,7 @@ impl StoreUnderTest for FileHarness {
 
 impl Drop for FileHarness {
     fn drop(&mut self) {
+        if !self.folder.exists() { return; }
         fs::set_permissions(&self.folder, fs::Permissions::from_mode(0o755)).unwrap();
         let sets = self.folder.join("sets");
         if sets.exists() { fs::set_permissions(sets, fs::Permissions::from_mode(0o755)).unwrap(); }

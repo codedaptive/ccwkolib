@@ -1,5 +1,5 @@
 use crate::{parse_args, Action, Invocation};
-use ccwkolib::{CutRequest, Partner, Removal, Report, TestOutcome};
+use ccwkolib::{CutRequest, Partner, Removal, Report, SetMember, TestOutcome};
 
 fn words(args: &[&str]) -> Vec<String> {
     args.iter().map(|word| word.to_string()).collect()
@@ -34,6 +34,18 @@ fn usage_errors_are_refused() {
         &["close", "a"],
         &["close", "a", "--removed", "--kept", "x"],
         &["close", "a", "--kept", "x", "--clean-failed", "e"],
+        &["set-name"],
+        &["set-name", "pair", "--member", "app"],
+        &["set-name", "pair", "--member", "/app-1"],
+        &["set-name", "pair", "--member", "app/"],
+        &["set-name", "pair", "--actor", "me"],
+        &["set-name", "pair", "--evidence", "e"],
+        &["set-end"],
+        &["set-end", "pair", "--member", "app/app-1"],
+        &["set-end", "pair", "--actor", "me"],
+        &["list", "--set", "pair", "--set", "pair"],
+        &["join", "a", "--set", "pair", "--set", "pair"],
+        &["show", "a", "--set", "pair"],
     ];
     for args in cases {
         let reply = parse_args(&words(args)).expect_err(&format!("{args:?}"));
@@ -86,9 +98,13 @@ fn each_command_parses_its_flags() {
         ),
         (
             &["join", "--evidence", "e1", "--at", "t", "a", "--actor", "me", "--evidence", "e2", "--revision", "r"],
-            Action::Join { id: id(), revision: "r".into(), report: full_report },
+            Action::Join { id: id(), revision: "r".into(), set: None, report: full_report },
         ),
-        (&["join", "a"], Action::Join { id: id(), revision: String::new(), report: blank() }),
+        (&["join", "a"], Action::Join { id: id(), revision: String::new(), set: None, report: blank() }),
+        (
+            &["join", "a", "--revision", "r", "--set", "pair"],
+            Action::Join { id: id(), revision: "r".into(), set: Some("pair".into()), report: blank() },
+        ),
         (
             &["zone-test-pass", "a", "--revision", "r"],
             Action::ZoneTestPass { id: id(), revision: "r".into(), outcome: TestOutcome::Passed, report: blank() },
@@ -122,6 +138,23 @@ fn each_command_parses_its_flags() {
         ),
         (&["show", "a"], Action::Show { id: id() }),
         (&["list"], Action::List),
+        (&["list", "--set", "pair"], Action::ListSet { name: "pair".into() }),
+        (
+            &["set-name", "--member", "web/web-1", "pair", "--at", "t", "--member", "app/x/y"],
+            Action::SetName {
+                name: "pair".into(),
+                members: vec![
+                    SetMember { group: "web".into(), work_order: "web-1".into(), released_at: None },
+                    SetMember { group: "app".into(), work_order: "x/y".into(), released_at: None },
+                ],
+                at: "t".into(),
+            },
+        ),
+        (
+            &["set-name", "pair"],
+            Action::SetName { name: "pair".into(), members: vec![], at: String::new() },
+        ),
+        (&["set-end", "pair", "--at", "t"], Action::SetEnd { name: "pair".into(), at: "t".into() }),
         (&["failures"], Action::Failures),
     ];
     for (args, action) in cases {
@@ -132,4 +165,10 @@ fn each_command_parses_its_flags() {
         let named = Invocation { store: Some("s".into()), action };
         assert_eq!(parse_args(&stored), Ok(named), "{args:?} with a store");
     }
+}
+
+#[test]
+fn bad_member_reason_names_the_value() {
+    let reply = parse_args(&words(&["set-name", "pair", "--member", "app"])).unwrap_err();
+    assert_eq!(reply.body["reason"], "--member is <group>/<work_order>, not app");
 }

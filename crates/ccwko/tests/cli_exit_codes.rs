@@ -45,3 +45,14 @@ fn blank_evidence_is_refused_by_the_library() {
     }
     fs::remove_dir_all(store).unwrap();
 }
+
+#[test]
+fn set_end_never_named_not_found() {
+    let store = temp_path();
+    assert_eq!(cut(&store, "order").0, 0);
+    let (code, answer) = run(&["set-end", "ghost", "--store", store.to_str().unwrap(), "--json", "--at", "2026-12-25T10:00:00Z"]);
+    assert_eq!(code, 4, "{answer}");
+    assert_eq!(answer["error"], "not-found");
+    assert!(!store.join("sets").exists());
+    fs::remove_dir_all(store).unwrap();
+}

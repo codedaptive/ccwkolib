@@ -7,10 +7,12 @@ mod command_from_name;
 mod flag_kind;
 mod invocation;
 mod parse_args;
+mod parse_member;
 mod parse_partner;
 mod parse_removal;
 mod reply;
 mod run_invocation;
+mod set_reply;
 mod usage_reply;
 mod words;
 

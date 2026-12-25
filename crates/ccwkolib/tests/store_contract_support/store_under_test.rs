@@ -4,6 +4,8 @@ pub trait StoreUnderTest: Sized {
     type Store: Store;
 
     fn new() -> Self;
+    fn missing() -> Self;
+    fn initially_exists() -> bool;
     fn ledger(&mut self) -> &mut Ledger<Self::Store>;
     fn plant_bytes(&mut self, id: &str, bytes: &[u8]);
     fn plant_torn(&mut self, id: &str);

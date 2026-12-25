@@ -4,19 +4,15 @@ mod order;
 mod temp_folder;
 
 use std::fs::{self, OpenOptions, TryLockError};
+use std::path::Path;
 
-use ccwkolib::{FileStore, LandingSet, Store, StoreErrorKind};
+use ccwkolib::{ledger_cut, Answer, CutRequest, FileStore, LandingSet, Ledger, Report, Store, StoreErrorKind};
 use order::order;
 use temp_folder::temp_folder;
 
 #[test]
 fn open_creates_nothing() {
     let folder = temp_folder();
-    let error = FileStore::open(&folder).unwrap_err();
-    assert_eq!(error.kind, StoreErrorKind::Access);
-    assert_eq!(error.reason, format!("store {} does not exist", folder.display()));
-    assert!(!folder.exists());
-
     fs::write(&folder, b"not a folder").unwrap();
     let error = FileStore::open(&folder).unwrap_err();
     assert_eq!(error.kind, StoreErrorKind::Access);
@@ -34,24 +30,73 @@ fn open_creates_nothing() {
 }
 
 #[test]
-fn create_leaves_the_store_missing_until_first_hold() {
+fn missing_store_fails_every_use_until_it_is_created() {
     let folder = temp_folder();
-    let mut store = FileStore::create(&folder).unwrap();
-    assert!(!folder.exists());
-    assert!(store.read_all().unwrap().is_empty());
-    assert_eq!(store.read("wo-1").unwrap(), None);
-    assert!(!folder.exists());
+    let mut store = FileStore::open(&folder).unwrap();
+    let set = LandingSet { name: "pair".into(), members: vec![], named_at: "2026-01-01T00:00:00Z".into(), squashed: Default::default(), ended_at: None };
+    for (label, error) in [
+        ("read_all", store.read_all().unwrap_err()),
+        ("read", store.read("wo-1").unwrap_err()),
+        ("read_sets", store.read_sets().unwrap_err()),
+        ("read_set", store.read_set("pair").unwrap_err()),
+        ("write", store.write(&order("wo-1")).unwrap_err()),
+        ("write_set", store.write_set(&set).unwrap_err()),
+        ("hold", store.hold(|_| ()).unwrap_err()),
+    ] {
+        assert_eq!(error.kind, StoreErrorKind::Access, "{label}");
+        assert_eq!(error.reason, format!("store {} does not exist", folder.display()), "{label}");
+        assert!(!folder.exists(), "{label}");
+    }
 
-    store.hold(|_| ()).unwrap();
+    store.create_if_missing().unwrap();
     assert!(folder.join(".lock").is_file());
     assert_eq!(fs::read_dir(&folder).unwrap().count(), 1);
+    store.hold(|_| ()).unwrap();
     fs::remove_dir_all(folder).unwrap();
+}
+
+fn entries(folder: &Path) -> Vec<String> {
+    let mut names: Vec<_> = fs::read_dir(folder).unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap()).collect();
+    names.sort();
+    names
+}
+
+#[test]
+fn cut_into_folder_without_lock_makes_lock() {
+    let request = |attempt_of: Option<&str>| CutRequest {
+        id: "new".into(), group: "lib".into(), parent: None, attempt_of: attempt_of.map(String::from),
+        goal: Some("goal".into()), done_when: Some("done".into()), declared_paths: vec![],
+        partners: None, folder: None,
+    };
+    let report = || Report { at: "2026-12-25T00:00:00Z".into(), actor: "tester".into(), evidence: vec![] };
+    for (label, held, before, after) in [
+        ("empty folder", None, vec![], vec![".lock", "new.json"]),
+        ("record without lock", Some("held"), vec!["held.json"], vec![".lock", "held.json", "new.json"]),
+    ] {
+        let folder = temp_folder();
+        fs::create_dir(&folder).unwrap();
+        let mut store = FileStore::open(&folder).unwrap();
+        if let Some(id) = held { store.write(&order(id)).unwrap(); }
+        assert_eq!(entries(&folder), before, "{label}");
+        let mut ledger = Ledger::Enabled(store);
+
+        let refused = ledger_cut(&mut ledger, request(Some("ghost")), report());
+        assert!(matches!(&refused, Answer::Refused(r) if r.rule == "attempt-unknown"), "{label}: {refused:?}");
+        assert_eq!(entries(&folder), before, "{label}");
+
+        let done = ledger_cut(&mut ledger, request(None), report());
+        assert!(matches!(&done, Answer::Done(order) if order.id == "new"), "{label}: {done:?}");
+        assert_eq!(entries(&folder), after, "{label}");
+        fs::remove_dir_all(folder).unwrap();
+    }
 }
 
 #[test]
 fn record_file_is_named_from_the_id() {
     let folder = temp_folder();
-    let mut store = FileStore::create(&folder).unwrap();
+    let mut store = FileStore::open(&folder).unwrap();
+    store.create_if_missing().unwrap();
     let record = order("wo-1");
     store.write(&record).unwrap();
     assert!(folder.join(".lock").is_file());
@@ -64,7 +109,8 @@ fn record_file_is_named_from_the_id() {
 #[test]
 fn set_file_is_named_from_the_name_in_sets_folder() {
     let folder = temp_folder();
-    let mut store = FileStore::create(&folder).unwrap();
+    let mut store = FileStore::open(&folder).unwrap();
+    store.create_if_missing().unwrap();
     assert!(!folder.join("sets").exists());
     let mut set = LandingSet { name: "pair".into(), members: vec![], named_at: "2026-01-01T00:00:00Z".into(), squashed: Default::default(), ended_at: None };
     store.write_set(&set).unwrap();
@@ -81,7 +127,8 @@ fn set_file_is_named_from_the_name_in_sets_folder() {
 #[test]
 fn leftover_temp_file_is_ignored() {
     let folder = temp_folder();
-    let mut store = FileStore::create(&folder).unwrap();
+    let mut store = FileStore::open(&folder).unwrap();
+    store.create_if_missing().unwrap();
     let record = order("w");
     store.write(&record).unwrap();
     fs::write(folder.join("w.json.999.0.tmp"), b"{").unwrap();
@@ -94,7 +141,8 @@ fn leftover_temp_file_is_ignored() {
 #[test]
 fn hold_excludes_a_second_holder() {
     let folder = temp_folder();
-    let mut store = FileStore::create(&folder).unwrap();
+    let mut store = FileStore::open(&folder).unwrap();
+    store.create_if_missing().unwrap();
     store.hold(|_| {
         let other = OpenOptions::new().read(true).write(true).open(folder.join(".lock")).unwrap();
         assert!(matches!(other.try_lock(), Err(TryLockError::WouldBlock)));

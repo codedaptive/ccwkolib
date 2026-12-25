@@ -11,7 +11,8 @@ use std::time::{Duration, Instant};
 #[test]
 fn validation_list_latency() {
     let folder = temp_path();
-    let mut store = FileStore::create(&folder).unwrap();
+    let mut store = FileStore::open(&folder).unwrap();
+    store.create_if_missing().unwrap();
     for number in 0..500 {
         store.write(&WorkOrder {
             id: format!("order-{number:03}"),

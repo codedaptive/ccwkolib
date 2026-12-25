@@ -18,14 +18,15 @@ fn each_answer_has_its_exit_code_and_body() {
     ];
     for (answer, code, body) in cases {
         let label = format!("{answer:?}");
-        let reply = answer_reply(answer, "wo-9", |done| json!({"ok": true, "seven": done}));
+        let reply = answer_reply(answer, "work order wo-9", |done| json!({"ok": true, "seven": done}));
         assert_eq!((reply.code, reply.body), (code, body), "{label}");
     }
-    for (answer, code, key, name, mention) in [
-        (Answer::<u8>::Disabled, 3, "rule", "store-not-named", "store"),
-        (Answer::NotFound, 4, "error", "not-found", "wo-9"),
+    for (answer, subject, code, key, name, mention) in [
+        (Answer::<u8>::Disabled, "work order wo-9", 3, "rule", "store-not-named", "store"),
+        (Answer::NotFound, "work order wo-9", 4, "error", "not-found", "no work order wo-9 in the store"),
+        (Answer::NotFound, "set pair", 4, "error", "not-found", "no set pair in the store"),
     ] {
-        let reply = answer_reply(answer, "wo-9", |done| json!(done));
+        let reply = answer_reply(answer, subject, |done| json!(done));
         assert_eq!(reply.code, code, "{name}");
         assert_eq!(reply.body["ok"], false, "{name}");
         assert_eq!(reply.body[key], name);

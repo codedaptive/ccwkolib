@@ -5,9 +5,10 @@ pub mod sets;
 
 pub use dark::{
     ledger_apply, ledger_cut, ledger_fail_landing, ledger_failures, ledger_list, ledger_need,
-    ledger_open, ledger_read, ledger_set, ledger_set_end, ledger_set_holding, ledger_set_name,
-    open_order_value, record_value, Answer, FileStore, Ledger, MemoryRecord, MemoryStore, Mode,
-    Settings, StoppedBatch, Store, StoreError, StoreErrorKind,
+    ledger_open, ledger_read, ledger_set, ledger_set_end, ledger_set_holding, ledger_set_members,
+    ledger_set_name, open_order_value, record_value, set_members_value, set_value, Answer,
+    FileStore, Ledger, MemoryRecord, MemoryStore, Mode, Settings, StoppedBatch, Store, StoreError,
+    StoreErrorKind,
 };
 pub use lifecycle::{
     apply, cut, open_failures, open_orders, record_failed_landing, CutRequest, HistoryEntry,

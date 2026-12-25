@@ -12,6 +12,9 @@ pub fn ledger_cut<S: Store>(
     if let Err(refusal) = check_cut_request(&request, &report) {
         return Answer::Refused(refusal);
     }
+    if let Some(stopped) = prepare_store(store, &request, &report) {
+        return stopped;
+    }
     store
         .hold(|store| {
             let existing = match store.read_all() {
@@ -30,4 +33,21 @@ pub fn ledger_cut<S: Store>(
             }
         })
         .unwrap_or_else(Answer::StoreFailed)
+}
+
+fn prepare_store<S: Store>(
+    store: &mut S,
+    request: &CutRequest,
+    report: &Report,
+) -> Option<Answer<WorkOrder>> {
+    let existing = match store.exists() {
+        Ok(true) => store.read_all(),
+        Ok(false) => Ok(Vec::new()),
+        Err(error) => Err(error),
+    };
+    match existing.map(|existing| cut(&existing, request.clone(), report.clone())) {
+        Ok(Ok(_)) => store.create_if_missing().err().map(Answer::StoreFailed),
+        Ok(Err(refusal)) => Some(Answer::Refused(refusal)),
+        Err(error) => Some(Answer::StoreFailed(error)),
+    }
 }

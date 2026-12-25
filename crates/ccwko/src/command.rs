@@ -11,4 +11,6 @@ pub(crate) enum Command {
     Show,
     List,
     Failures,
+    SetName,
+    SetEnd,
 }

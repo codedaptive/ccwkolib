@@ -17,6 +17,40 @@ fn report() -> Report {
     Report { at: "2026-12-25T00:00:00Z".into(), actor: "tester".into(), evidence: vec![] }
 }
 
+fn first_cut_creates_store<H: StoreUnderTest>() {
+    for (missing_goal, attempt, rule) in [
+        (true, None, "missing-goal-or-done"),
+        (false, Some("ghost"), "attempt-unknown"),
+    ] {
+        let mut harness = H::missing();
+        let mut refused = request("order");
+        if missing_goal { refused.goal = None; }
+        refused.attempt_of = attempt.map(str::to_string);
+        let answer = ledger_cut(harness.ledger(), refused, report());
+        assert!(matches!(&answer, Answer::Refused(r) if r.rule == rule), "{rule}: {answer:?}");
+        assert_eq!(harness.store().exists().unwrap(), H::initially_exists(), "{rule}");
+        assert!(harness.residue().is_none(), "{rule}");
+        if H::initially_exists() { assert!(harness.store().read_all().unwrap().is_empty()); }
+        let answer = ledger_cut(harness.ledger(), request("order"), report());
+        let Answer::Done(created) = answer else { panic!("good cut: {answer:?}") };
+        assert!(harness.store().exists().unwrap());
+        assert_eq!(harness.store().read("order").unwrap(), Some(created));
+        if let Some(entries) = harness.residue() {
+            assert_eq!(entries, vec![".lock", "order.json"]);
+        }
+    }
+}
+
+fn create_if_missing_makes_store_once<H: StoreUnderTest>() {
+    let mut harness = H::missing();
+    assert_eq!(harness.store().exists().unwrap(), H::initially_exists());
+    harness.store().create_if_missing().unwrap();
+    assert!(harness.store().exists().unwrap());
+    harness.store().create_if_missing().unwrap();
+    assert!(harness.store().read_all().unwrap().is_empty());
+    if let Some(entries) = harness.residue() { assert_eq!(entries, vec![".lock"]); }
+}
+
 fn bad_id_refused<H: StoreUnderTest>() {
     for id in [".hidden", "a/b", "", &"a".repeat(129), "é"] {
         let mut harness = H::new();
@@ -252,6 +286,10 @@ macro_rules! contract {
         mod $module {
             use super::*;
 
+            #[test]
+            fn first_cut_creates_store() { super::first_cut_creates_store::<$harness>(); }
+            #[test]
+            fn create_if_missing_makes_store_once() { super::create_if_missing_makes_store_once::<$harness>(); }
             #[test]
             fn bad_id_refused() { super::bad_id_refused::<$harness>(); }
             #[test]

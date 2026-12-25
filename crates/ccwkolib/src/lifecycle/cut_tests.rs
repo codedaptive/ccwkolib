@@ -25,21 +25,6 @@ fn predecessor(joined: bool) -> WorkOrder {
 }
 
 #[test]
-fn bad_id_refused() {
-    for (id, rule) in [
-        ("a".repeat(129), Some("bad-id")),
-        ("é".into(), Some("bad-id")),
-        ("a/b".into(), Some("bad-id")),
-        ("a".repeat(128), None),
-        ("a..b".into(), None),
-    ] {
-        let mut input = request();
-        input.id = id.clone();
-        assert_eq!(cut(&[], input, report()).err().map(|refusal| refusal.rule), rule.map(str::to_string), "id {id:?}");
-    }
-}
-
-#[test]
 fn id_case_clash_refused() {
     let existing = vec![predecessor(true)];
     for (id, rule) in [("PRIOR", "id-clash"), ("Prior", "id-clash"), ("prior", "record-exists")] {

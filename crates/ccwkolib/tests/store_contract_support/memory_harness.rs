@@ -13,6 +13,10 @@ impl StoreUnderTest for MemoryHarness {
         Self { ledger: Ledger::Enabled(MemoryStore::default()) }
     }
 
+    fn missing() -> Self { Self::new() }
+
+    fn initially_exists() -> bool { true }
+
     fn ledger(&mut self) -> &mut Ledger<Self::Store> {
         &mut self.ledger
     }

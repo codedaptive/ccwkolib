@@ -5,7 +5,6 @@ mod encode_record;
 mod encode_set;
 mod exact_fields;
 mod file_store;
-mod file_store_create;
 mod file_store_store;
 mod history_from_value;
 mod history_value;
@@ -22,6 +21,7 @@ mod ledger_read;
 mod ledger_set;
 mod ledger_set_end;
 mod ledger_set_holding;
+mod ledger_set_members;
 mod ledger_set_name;
 mod list_from_value;
 mod memory_record;
@@ -36,6 +36,7 @@ mod record_from_value;
 mod record_value;
 mod refuse_foreign_record;
 mod set_from_value;
+mod set_members_value;
 mod set_value;
 mod settings;
 mod step_from_value;
@@ -44,6 +45,7 @@ mod stopped_batch;
 mod store;
 mod store_error;
 mod store_error_kind;
+mod store_present;
 mod tagged_value;
 mod text_from_value;
 mod texts_from_value;
@@ -74,6 +76,8 @@ mod ledger_set_end_tests;
 #[cfg(test)]
 mod ledger_set_holding_tests;
 #[cfg(test)]
+mod ledger_set_members_tests;
+#[cfg(test)]
 mod ledger_set_name_tests;
 #[cfg(test)]
 mod ledger_set_tests;
@@ -83,6 +87,8 @@ mod open_order_value_tests;
 mod record_file_name_tests;
 #[cfg(test)]
 mod record_value_tests;
+#[cfg(test)]
+mod set_members_value_tests;
 
 pub use answer::Answer;
 pub use file_store::FileStore;
@@ -98,12 +104,15 @@ pub use ledger_read::ledger_read;
 pub use ledger_set::ledger_set;
 pub use ledger_set_end::ledger_set_end;
 pub use ledger_set_holding::ledger_set_holding;
+pub use ledger_set_members::ledger_set_members;
 pub use ledger_set_name::ledger_set_name;
 pub use memory_record::MemoryRecord;
 pub use memory_store::MemoryStore;
 pub use mode::Mode;
 pub use open_order_value::open_order_value;
 pub use record_value::record_value;
+pub use set_members_value::set_members_value;
+pub use set_value::set_value;
 pub use settings::Settings;
 pub use stopped_batch::StoppedBatch;
 pub use store::Store;

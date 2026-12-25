@@ -1,4 +1,5 @@
 use crate::command::Command;
+use crate::parse_member::parse_member;
 use crate::parse_partner::parse_partner;
 use crate::parse_removal::parse_removal;
 use crate::{usage_reply, Action, Reply};
@@ -19,7 +20,12 @@ pub(crate) fn build_action(
     };
     Ok(match command {
         Command::Cut => Action::Cut { request: cut_request(id, flags)?, report },
-        Command::Join => Action::Join { id, revision: text(flags, "--revision"), report },
+        Command::Join => Action::Join {
+            id,
+            revision: text(flags, "--revision"),
+            set: single(flags, "--set"),
+            report,
+        },
         Command::ZoneTestPass => Action::ZoneTestPass {
             id,
             revision: text(flags, "--revision"),
@@ -37,8 +43,20 @@ pub(crate) fn build_action(
         Command::Need => Action::Need { id, paths: all(flags, "--path"), report },
         Command::FailLanding => Action::FailLanding { id, detail: text(flags, "--detail"), report },
         Command::Show => Action::Show { id },
-        Command::List => Action::List,
+        Command::List => match single(flags, "--set") {
+            Some(name) => Action::ListSet { name },
+            None => Action::List,
+        },
         Command::Failures => Action::Failures,
+        Command::SetName => Action::SetName {
+            name: id,
+            members: all(flags, "--member")
+                .iter()
+                .map(|value| parse_member(value))
+                .collect::<Result<_, _>>()?,
+            at: report.at,
+        },
+        Command::SetEnd => Action::SetEnd { name: id, at: report.at },
     })
 }
 

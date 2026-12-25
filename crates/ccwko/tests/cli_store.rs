@@ -1,6 +1,6 @@
 mod cli_support;
 
-use cli_support::{action, cut, run, temp_path};
+use cli_support::{action, run, temp_path};
 use std::fs;
 
 #[test]
@@ -36,10 +36,11 @@ fn transition_on_folder_without_lock_exits_5_and_creates_nothing() {
 fn refused_cut_on_missing_store_exits_3_and_creates_nothing() {
     let store = temp_path();
     let at = "2026-12-25T10:00:00Z";
-    for (id, time, goal, rule) in [
-        ("order", at, None, "missing-goal-or-done"),
-        ("a/b", at, Some("deliver"), "bad-id"),
-        ("order", "2026-13-01T00:00:00Z", Some("deliver"), "bad-time"),
+    for (id, time, goal, attempt, rule) in [
+        ("order", at, None, None, "missing-goal-or-done"),
+        ("a/b", at, Some("deliver"), None, "bad-id"),
+        ("order", "2026-13-01T00:00:00Z", Some("deliver"), None, "bad-time"),
+        ("order", at, Some("deliver"), Some("ghost"), "attempt-unknown"),
     ] {
         let mut args = vec![
             "cut", id, "--store", store.to_str().unwrap(), "--json", "--group", "lib",
@@ -48,22 +49,14 @@ fn refused_cut_on_missing_store_exits_3_and_creates_nothing() {
         if let Some(goal) = goal {
             args.extend(["--goal", goal]);
         }
+        if let Some(attempt) = attempt {
+            args.extend(["--attempt-of", attempt]);
+        }
         let (code, answer) = run(&args);
         assert_eq!(code, 3, "{rule}: {answer}");
         assert_eq!(answer["rule"], rule);
         assert!(!store.exists(), "{rule}");
     }
-}
-
-#[test]
-fn first_cut_creates_store() {
-    let store = temp_path();
-    assert!(!store.exists());
-    let (code, answer) = cut(&store, "order");
-    assert_eq!(code, 0);
-    assert_eq!(answer["ok"], true);
-    assert!(store.join("order.json").is_file());
-    fs::remove_dir_all(store).unwrap();
 }
 
 #[test]

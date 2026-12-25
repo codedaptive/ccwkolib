@@ -22,7 +22,7 @@ fn take_id(command: Command, name: &str, mut positionals: Vec<String>) -> Result
     let expected = usize::from(!matches!(command, Command::List | Command::Failures));
     if positionals.len() != expected {
         return Err(usage_reply(&format!(
-            "{name} takes {expected} work order id, {} given",
+            "{name} takes {expected} id, {} given",
             positionals.len()
         )));
     }

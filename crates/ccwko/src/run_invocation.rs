@@ -1,3 +1,4 @@
+use crate::set_reply::set_reply;
 use crate::{answer_reply, Action, Invocation, Reply};
 use ccwkolib::{
     ledger_apply, ledger_cut, ledger_fail_landing, ledger_failures, ledger_list, ledger_need,
@@ -8,15 +9,7 @@ use serde_json::{json, Value};
 
 pub fn run_invocation(invocation: Invocation) -> Reply {
     let settings = Settings { mode: Mode::On, store: invocation.store };
-    let creates = matches!(invocation.action, Action::Cut { .. });
-    let opened = ledger_open(&settings, |folder| {
-        if creates {
-            FileStore::create(folder)
-        } else {
-            FileStore::open(folder)
-        }
-    });
-    match opened {
+    match ledger_open(&settings, |folder| FileStore::open(folder)) {
         Answer::Done(mut ledger) => run_action(&mut ledger, invocation.action),
         failed => answer_reply(failed, "", |_| Value::Null),
     }
@@ -28,8 +21,8 @@ fn run_action(ledger: &mut Ledger<FileStore>, action: Action) -> Reply {
             let id = request.id.clone();
             record_reply(ledger_cut(ledger, request, report), &id)
         }
-        Action::Join { id, revision, report } => {
-            step_reply(ledger, &id, Step::Join { revision, set: None }, report)
+        Action::Join { id, revision, set, report } => {
+            step_reply(ledger, &id, Step::Join { revision, set }, report)
         }
         Action::ZoneTestPass { id, revision, outcome, report } => {
             step_reply(ledger, &id, Step::ZoneTestPass { revision, outcome }, report)
@@ -56,6 +49,9 @@ fn run_action(ledger: &mut Ledger<FileStore>, action: Action) -> Reply {
         Action::Failures => answer_reply(ledger_failures(ledger), "", |orders| {
             orders_value(orders.iter().map(record_value).collect())
         }),
+        Action::SetName { .. } | Action::SetEnd { .. } | Action::ListSet { .. } => {
+            set_reply(ledger, action)
+        }
     }
 }
 
@@ -64,7 +60,7 @@ fn step_reply(ledger: &mut Ledger<FileStore>, id: &str, step: Step, report: Repo
 }
 
 fn record_reply(answer: Answer<WorkOrder>, id: &str) -> Reply {
-    answer_reply(answer, id, |order| {
+    answer_reply(answer, &format!("work order {id}"), |order| {
         json!({"ok": true, "record": record_value(&order)})
     })
 }

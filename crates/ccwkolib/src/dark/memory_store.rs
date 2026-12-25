@@ -18,6 +18,14 @@ pub struct MemoryStore {
 }
 
 impl Store for MemoryStore {
+    fn exists(&self) -> Result<bool, StoreError> {
+        Ok(true)
+    }
+
+    fn create_if_missing(&mut self) -> Result<(), StoreError> {
+        Ok(())
+    }
+
     fn read_all(&self) -> Result<Vec<WorkOrder>, StoreError> {
         decode_all(&self.records, decode_record)
     }

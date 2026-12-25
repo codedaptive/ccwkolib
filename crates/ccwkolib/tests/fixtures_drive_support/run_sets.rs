@@ -43,8 +43,8 @@ pub fn run_sets(case: &Value) {
         _ => panic!("record is unreadable"),
     });
     let folder = FixtureFolder(std::env::temp_dir().join(format!("ccwkolib-sets-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed))));
-    let mut store = FileStore::create(&folder.0).unwrap();
-    store.hold(|_| ()).unwrap();
+    let mut store = FileStore::open(&folder.0).unwrap();
+    store.create_if_missing().unwrap();
     run(case, store, |_, id| fs::read(folder.0.join(format!("{id}.json"))).unwrap());
 }
 

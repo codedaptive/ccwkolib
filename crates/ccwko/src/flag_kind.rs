@@ -11,8 +11,18 @@ impl FlagKind {
     pub(crate) fn of(command: Command, flag: &str) -> Option<FlagKind> {
         match (command, flag) {
             (_, "--json") | (Command::Close, "--removed") => Some(FlagKind::Bare),
-            (_, "--store") => Some(FlagKind::Single),
-            (Command::Show | Command::List | Command::Failures, _) => None,
+            (_, "--store")
+            | (Command::Join | Command::List, "--set")
+            | (Command::SetName | Command::SetEnd, "--at") => Some(FlagKind::Single),
+            (Command::SetName, "--member") => Some(FlagKind::Repeated),
+            (
+                Command::Show
+                | Command::List
+                | Command::Failures
+                | Command::SetName
+                | Command::SetEnd,
+                _,
+            ) => None,
             (_, "--at" | "--actor")
             | (
                 Command::Cut,

@@ -1,7 +1,7 @@
 use crate::sets::{LandingSet, SetMember};
 use serde_json::{json, Value};
 
-pub(crate) fn set_value(set: &LandingSet) -> Value {
+pub fn set_value(set: &LandingSet) -> Value {
     json!({
         "name": set.name,
         "members": set.members.iter().map(member_value).collect::<Vec<_>>(),

@@ -24,7 +24,8 @@ pub fn run_file_store(input: &Value, expected: &Value, report: Report) {
         std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
     fs::create_dir(&path).unwrap();
     let folder = FixtureFolder(path);
-    let mut store = FileStore::create(&folder.0).unwrap();
+    let mut store = FileStore::open(&folder.0).unwrap();
+    store.create_if_missing().unwrap();
     match input["operation"].as_str().unwrap() {
         "list" => list(&mut store, &folder.0, input, expected),
         "write_record" => write(&mut store, &folder.0, input, expected),

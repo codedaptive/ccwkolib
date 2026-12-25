@@ -2,7 +2,7 @@ use crate::Reply;
 use ccwkolib::{Answer, StoreErrorKind};
 use serde_json::{json, Value};
 
-pub fn answer_reply<T>(answer: Answer<T>, id: &str, value: impl FnOnce(T) -> Value) -> Reply {
+pub fn answer_reply<T>(answer: Answer<T>, subject: &str, value: impl FnOnce(T) -> Value) -> Reply {
     let (code, body) = match answer {
         Answer::Done(done) => (0, value(done)),
         Answer::Refused(refusal) => (
@@ -15,7 +15,7 @@ pub fn answer_reply<T>(answer: Answer<T>, id: &str, value: impl FnOnce(T) -> Val
         ),
         Answer::NotFound => (
             4,
-            json!({"ok": false, "error": "not-found", "reason": format!("no work order {id} in the store")}),
+            json!({"ok": false, "error": "not-found", "reason": format!("no {subject} in the store")}),
         ),
         Answer::StoreFailed(fault) => (
             5,

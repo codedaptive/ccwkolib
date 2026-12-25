@@ -1,6 +1,6 @@
 use crate::command::Command;
 
-const COMMANDS: [(&str, Command); 11] = [
+const COMMANDS: [(&str, Command); 13] = [
     ("cut", Command::Cut),
     ("join", Command::Join),
     ("zone-test-pass", Command::ZoneTestPass),
@@ -12,6 +12,8 @@ const COMMANDS: [(&str, Command); 11] = [
     ("show", Command::Show),
     ("list", Command::List),
     ("failures", Command::Failures),
+    ("set-name", Command::SetName),
+    ("set-end", Command::SetEnd),
 ];
 
 pub(crate) fn command_from_name(name: &str) -> Option<Command> {
