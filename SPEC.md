@@ -132,6 +132,14 @@ Test cases: `write_is_atomic`, `torn_record_is_skipped`, `access_error_is_raised
 5. The need log reads one JSON object per line; a torn or malformed line is counted as unreadable and the rest
    read.
 
+The current Rust scope slice provides path cleaning and checking, need-entry encoding and need-log parsing. It does
+not yet append needs or derive gaps. `clean_path` accepts `.` for declared scope; `need_path` refuses the whole tree.
+`check_paths` returns distinct refusals by input path in first-seen order if any path is refused. The need-line encoder
+writes the string fields `time`, `path` and `actor` as JSON, without a terminating newline. The parser skips blank
+lines and accepts a nonblank line only when it is a JSON object with exactly those three string members, each once,
+and no trailing non-whitespace text. It counts other nonblank lines as unreadable and retains valid entries in order;
+a final valid line need not end in a newline.
+
 Source: Wuji f881eadc5 `crates/wuji-types/src/folders/{need_path,check_need_paths,gaps}.rs`,
 `crates/folders/src/need/{need_paths,add_needed,need_record_for,encode_need_line,parse_need_log}.rs`. The one rule
 replaces Wuji's two gap computations and its two ordering rules.
