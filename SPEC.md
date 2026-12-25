@@ -167,7 +167,9 @@ runs against both.
    writes and flushes a temporary file, then renames it into place, and answers success once the rename succeeds.
    The folder flush after the rename is best effort, so a power loss right after a success can lose that last
    write. That is accepted: every transition can be retried, and a repeated close repairs (§4).
-   A read that finds a record file whose stored id does not match the asked id treats it as absent.
+   A read that finds a record file whose stored id does not match the asked id treats it as absent. A write onto a
+   slot whose file holds a different id is refused as a store fault (exit 5, reason `foreign-record`) and nothing
+   is overwritten.
    (Dan 1.x/2.x `records.py::save_record`)
 2. A list of records skips a record that vanished or is torn, and raises any other access error. A read of one
    named record that is torn raises; a named record that is absent is reported as not found.
@@ -180,7 +182,7 @@ runs against both.
    `crates/wuji-types/src/recover_stopped.rs` at d0152587d, `RecoverStopped { closed, error }`)
 5. Concurrency: **OPEN** (§11).
 
-Test cases: `write_is_atomic`, `bad_id_refused`, `id_case_clash_refused`, `mismatched_id_file_reads_absent`,
+Test cases: `write_is_atomic`, `bad_id_refused`, `id_case_clash_refused`, `mismatched_id_file_reads_absent`, `write_onto_foreign_record_refused`,
 `torn_record_is_skipped`, `torn_named_record_raises`, `access_error_is_raised`,
 `failed_transition_keeps_prior_bytes`, `stopped_batch_returns_completed`.
 
