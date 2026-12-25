@@ -309,6 +309,11 @@ Both Dans call `ccwko` the way they call `ccwuji` today (Dan 1.x `lib/dan/adapte
 `:34-64`): argv with `--json`, one JSON answer on stdout, a stable exit code. Dan 1.x Orc #54506 and Dan 2.x #9438
 both confirm this is enough.
 
+The initial `ccwko` implementation accepts `--store <folder>` and `--json`; it emits JSON even without `--json`.
+It implements `cut`, `join`, `zone-test-pass`, `push-verified`, `close`, `withdraw`, `need`, `fail-landing`, `show`,
+`list` and `failures`. The set commands, `list --set` and the join set argument are not yet exposed by this command.
+The library provides the read, list and failure ledger calls that the command maps.
+
 1. **Transitions.** One command per transition in §4 (`cut`, `join`, `zone-test-pass`, `push-verified`, `close`,
    `withdraw`) plus `need`, `set-name`, `set-end` and `fail-landing <id>` (time, actor and evidence of a failed
    landing, recorded per §4 rule 4). Each records a verified event the caller reports; none runs a
