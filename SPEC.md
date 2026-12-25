@@ -277,7 +277,9 @@ ended_at}`. `released_at` and `ended_at` are ISO 8601 times, absent until they h
 
 The Rust ledger provides `ledger_set_name`, `ledger_set_end`, `ledger_set` and `ledger_set_holding`, with set
 records persisted by either store. Set entry points return disabled without store access when the ledger is off.
-Set times use the same calendar validation as reported work-order times (§3).
+Set times use the same calendar validation as reported work-order times (§3). Both stores refuse a `write_set` onto
+a slot holding a differently named set with the `foreign-record` store fault. The ledger reads partner retry chains
+for join checks only when a set is named, and does not read the member's own order for that check.
 
 Dan 2.x fixture `sets_end_absent_set_creates_nothing_dan2x` answers "already ended" for an absent set because Dan
 deletes ended sets. Here an ended set is kept, so Dan's "already ended" is the ended-set case above, and "absent"
