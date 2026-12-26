@@ -57,7 +57,6 @@ fn bad_id_refused<H: StoreUnderTest>() {
         let cut = ledger_cut(harness.ledger(), request(id), report());
         let apply = ledger_apply(harness.ledger(), id, Step::Join { revision: "r1".into(), set: None }, report());
         let need = ledger_need(harness.ledger(), id, &["src/x.rs".into()], report());
-        let read = harness.store().read(id);
         let write = harness.store().write(&order(id));
         let all = harness.store().read_all();
         let residue = harness.residue();
@@ -67,7 +66,6 @@ fn bad_id_refused<H: StoreUnderTest>() {
                 && matches!(&need, Answer::Refused(r) if r.rule == "bad-id"),
             "id {id:?}: cut={cut:?}, apply={apply:?}, need={need:?}"
         );
-        assert_eq!(read.unwrap(), None, "id {id:?}");
         let error = write.unwrap_err();
         assert_eq!(error.kind, StoreErrorKind::Access, "id {id:?}");
         assert!(error.reason.starts_with("bad-id"), "id {id:?}: {}", error.reason);
@@ -75,15 +73,6 @@ fn bad_id_refused<H: StoreUnderTest>() {
         if let Some(entries) = residue {
             assert_eq!(entries, vec![".lock"], "id {id:?}");
         }
-    }
-
-    for id in [".hidden", &"a".repeat(129), "é"] {
-        let mut harness = H::new();
-        harness.store().write(&order("x")).unwrap();
-        let mut record: serde_json::Value = serde_json::from_slice(&harness.bytes("x").unwrap()).unwrap();
-        record["id"] = id.into();
-        harness.plant_bytes(id, &serde_json::to_vec(&record).unwrap());
-        assert_eq!(harness.store().read(id).unwrap(), None, "id {id:?}");
     }
 
     let mut harness = H::new();
@@ -94,6 +83,22 @@ fn bad_id_refused<H: StoreUnderTest>() {
     assert!(matches!(&apply, Answer::Refused(r) if r.rule == "bad-id"), "apply={apply:?}");
     let need = ledger_need(harness.ledger(), ".hidden", &["src/x.rs".into()], report());
     assert!(matches!(&need, Answer::Refused(r) if r.rule == "bad-id"), "need={need:?}");
+}
+
+fn store_read_of_bad_id_is_absent<H: StoreUnderTest>() {
+    for id in [".hidden", "a/b", "", &"a".repeat(129), "é"] {
+        let mut harness = H::new();
+        assert_eq!(harness.store().read(id).unwrap(), None, "id {id:?}");
+    }
+
+    for id in [".hidden", &"a".repeat(129), "é"] {
+        let mut harness = H::new();
+        harness.store().write(&order("x")).unwrap();
+        let mut record: serde_json::Value = serde_json::from_slice(&harness.bytes("x").unwrap()).unwrap();
+        record["id"] = id.into();
+        harness.plant_bytes(id, &serde_json::to_vec(&record).unwrap());
+        assert_eq!(harness.store().read(id).unwrap(), None, "id {id:?}");
+    }
 }
 
 fn id_case_clash_refused<H: StoreUnderTest>() {
@@ -292,6 +297,8 @@ macro_rules! contract {
             fn create_if_missing_makes_store_once() { super::create_if_missing_makes_store_once::<$harness>(); }
             #[test]
             fn bad_id_refused() { super::bad_id_refused::<$harness>(); }
+            #[test]
+            fn store_read_of_bad_id_is_absent() { super::store_read_of_bad_id_is_absent::<$harness>(); }
             #[test]
             fn id_case_clash_refused() { super::id_case_clash_refused::<$harness>(); }
             #[test]

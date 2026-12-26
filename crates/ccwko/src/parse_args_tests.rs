@@ -1,4 +1,4 @@
-use crate::{parse_args, Action, Invocation};
+use crate::{parse_args, Action, Invocation, SetAction};
 use ccwkolib::{CutRequest, Partner, Removal, Report, SetMember, TestOutcome};
 
 fn words(args: &[&str]) -> Vec<String> {
@@ -138,23 +138,26 @@ fn each_command_parses_its_flags() {
         ),
         (&["show", "a"], Action::Show { id: id() }),
         (&["list"], Action::List),
-        (&["list", "--set", "pair"], Action::ListSet { name: "pair".into() }),
+        (&["list", "--set", "pair"], Action::Set(SetAction::ListSet { name: "pair".into() })),
         (
             &["set-name", "--member", "web/web-1", "pair", "--at", "t", "--member", "app/x/y"],
-            Action::SetName {
+            Action::Set(SetAction::SetName {
                 name: "pair".into(),
                 members: vec![
                     SetMember { group: "web".into(), work_order: "web-1".into(), released_at: None },
                     SetMember { group: "app".into(), work_order: "x/y".into(), released_at: None },
                 ],
                 at: "t".into(),
-            },
+            }),
         ),
         (
             &["set-name", "pair"],
-            Action::SetName { name: "pair".into(), members: vec![], at: String::new() },
+            Action::Set(SetAction::SetName { name: "pair".into(), members: vec![], at: String::new() }),
         ),
-        (&["set-end", "pair", "--at", "t"], Action::SetEnd { name: "pair".into(), at: "t".into() }),
+        (
+            &["set-end", "pair", "--at", "t"],
+            Action::Set(SetAction::SetEnd { name: "pair".into(), at: "t".into() }),
+        ),
         (&["failures"], Action::Failures),
     ];
     for (args, action) in cases {

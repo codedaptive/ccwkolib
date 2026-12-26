@@ -2,7 +2,7 @@ use crate::command::Command;
 use crate::parse_member::parse_member;
 use crate::parse_partner::parse_partner;
 use crate::parse_removal::parse_removal;
-use crate::{usage_reply, Action, Reply};
+use crate::{usage_reply, Action, Reply, SetAction};
 use ccwkolib::{CutRequest, Report, TestOutcome};
 use std::collections::BTreeMap;
 
@@ -44,19 +44,19 @@ pub(crate) fn build_action(
         Command::FailLanding => Action::FailLanding { id, detail: text(flags, "--detail"), report },
         Command::Show => Action::Show { id },
         Command::List => match single(flags, "--set") {
-            Some(name) => Action::ListSet { name },
+            Some(name) => Action::Set(SetAction::ListSet { name }),
             None => Action::List,
         },
         Command::Failures => Action::Failures,
-        Command::SetName => Action::SetName {
+        Command::SetName => Action::Set(SetAction::SetName {
             name: id,
             members: all(flags, "--member")
                 .iter()
                 .map(|value| parse_member(value))
                 .collect::<Result<_, _>>()?,
             at: report.at,
-        },
-        Command::SetEnd => Action::SetEnd { name: id, at: report.at },
+        }),
+        Command::SetEnd => Action::Set(SetAction::SetEnd { name: id, at: report.at }),
     })
 }
 

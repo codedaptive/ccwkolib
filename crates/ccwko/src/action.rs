@@ -1,4 +1,5 @@
-use ccwkolib::{CutRequest, Removal, Report, SetMember, TestOutcome};
+use crate::SetAction;
+use ccwkolib::{CutRequest, Removal, Report, TestOutcome};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
@@ -12,8 +13,6 @@ pub enum Action {
     FailLanding { id: String, detail: String, report: Report },
     Show { id: String },
     List,
-    ListSet { name: String },
     Failures,
-    SetName { name: String, members: Vec<SetMember>, at: String },
-    SetEnd { name: String, at: String },
+    Set(SetAction),
 }

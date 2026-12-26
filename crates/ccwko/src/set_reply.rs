@@ -1,17 +1,19 @@
-use crate::{answer_reply, usage_reply, Action, Reply};
+use crate::{answer_reply, Reply, SetAction};
 use ccwkolib::{
     ledger_set_end, ledger_set_members, ledger_set_name, set_members_value, set_value, Answer,
     FileStore, LandingSet, Ledger,
 };
 use serde_json::json;
 
-pub(crate) fn set_reply(ledger: &mut Ledger<FileStore>, action: Action) -> Reply {
+pub(crate) fn set_reply(ledger: &mut Ledger<FileStore>, action: SetAction) -> Reply {
     match action {
-        Action::SetName { name, members, at } => {
+        SetAction::SetName { name, members, at } => {
             changed_set_reply(ledger_set_name(ledger, &name, &members, &at), &name)
         }
-        Action::SetEnd { name, at } => changed_set_reply(ledger_set_end(ledger, &name, &at), &name),
-        Action::ListSet { name } => {
+        SetAction::SetEnd { name, at } => {
+            changed_set_reply(ledger_set_end(ledger, &name, &at), &name)
+        }
+        SetAction::ListSet { name } => {
             let answer = ledger_set_members(ledger, &name);
             answer_reply(answer, &format!("set {name}"), |(set, members)| {
                 let mut body = set_members_value(&set, &members);
@@ -19,7 +21,6 @@ pub(crate) fn set_reply(ledger: &mut Ledger<FileStore>, action: Action) -> Reply
                 body
             })
         }
-        _ => usage_reply("not a set command"),
     }
 }
 

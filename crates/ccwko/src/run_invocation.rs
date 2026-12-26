@@ -49,9 +49,7 @@ fn run_action(ledger: &mut Ledger<FileStore>, action: Action) -> Reply {
         Action::Failures => answer_reply(ledger_failures(ledger), "", |orders| {
             orders_value(orders.iter().map(record_value).collect())
         }),
-        Action::SetName { .. } | Action::SetEnd { .. } | Action::ListSet { .. } => {
-            set_reply(ledger, action)
-        }
+        Action::Set(set) => set_reply(ledger, set),
     }
 }
 
