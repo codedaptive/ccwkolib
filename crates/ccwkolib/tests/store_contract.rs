@@ -91,14 +91,18 @@ fn store_read_of_bad_id_is_absent<H: StoreUnderTest>() {
         assert_eq!(harness.store().read(id).unwrap(), None, "id {id:?}");
     }
 
-    for id in [".hidden", &"a".repeat(129), "é"] {
+    let mut read_back = Vec::new();
+    for id in [".hidden", "a/b", "", &"a".repeat(129), "é"] {
         let mut harness = H::new();
         harness.store().write(&order("x")).unwrap();
         let mut record: serde_json::Value = serde_json::from_slice(&harness.bytes("x").unwrap()).unwrap();
         record["id"] = id.into();
         harness.plant_bytes(id, &serde_json::to_vec(&record).unwrap());
-        assert_eq!(harness.store().read(id).unwrap(), None, "id {id:?}");
+        if harness.store().read(id).unwrap().is_some() {
+            read_back.push(id.to_string());
+        }
     }
+    assert!(read_back.is_empty(), "planted bad ids read back: {read_back:?}");
 }
 
 fn id_case_clash_refused<H: StoreUnderTest>() {
