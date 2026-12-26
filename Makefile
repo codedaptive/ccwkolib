@@ -3,7 +3,7 @@ TIER = $(or $(strip $(GROUP)),$(filter unit integration validation all,$(CLASS))
 TING_DIR = $(CURDIR)/.ccting
 .PHONY: check clippy test-one test clean tingclean
 
-kind_args = $(if $(filter unit,$(1)),--lib,$(if $(filter integration,$(1)),--test *,$(if $(filter validation,$(1)),--features ccwko/validation --test validation_*,$(if $(filter all,$(1)),--lib --test *,BAD))))
+kind_args = $(if $(filter unit,$(1)),--lib,$(if $(filter integration,$(1)),--test *,$(if $(filter validation,$(1)),--features ccwko/validation --test validation_*,$(if $(filter all,$(1)),--features ccwko/validation --lib --test *,BAD))))
 
 define run_counted
 	@set -f; args="$(2)"; case "$$args" in *BAD*) echo "$(1): unknown tier, use unit, integration, validation or all"; exit 2 ;; esac; \

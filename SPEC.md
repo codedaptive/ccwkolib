@@ -88,12 +88,14 @@ States: `cut`, `joined`, `zone_tested`, `pushed`, `closed`, `withdrawn`.
 | close | pushed | folder removal outcome (`removed`, or `kept` with the entries that blocked it) |
 | close (repeat) | closed | none; the order is left unchanged and any missing set release and end is completed (§8 rule 4) |
 | withdraw | cut, joined | reason and actor |
+| withdraw (repeat) | withdrawn | none; the order is left unchanged and any missing set release and end is completed (§8 rule 4) |
 
 Rules:
 1. A transition not in the table is refused, and the record is unchanged. A second `join` on a joined work order is
-   refused at the record. This is the repeated-join fix. A repeated `close` is the one repeat that succeeds: it
-   changes nothing on the order (its first close evidence and time stand), so a caller retrying after a crash
-   gets exit 0, and the repeat repairs a set release left missing (§8 rule 4).
+   refused at the record. This is the repeated-join fix. A repeated `close` and a repeated `withdraw` are the two
+   repeats that succeed. Each changes nothing on the order (no second history entry; the first evidence and time
+   stand), so a caller retrying after a crash gets exit 0, and the repeat repairs a set release left missing
+   (§8 rule 4).
 2. `close` follows `push_verified` immediately, never waits for integration, and is the only way to `closed`. A kept
    folder still closes the work order; the history names what was kept. A failed completion clean also closes it,
    with the clean's failure recorded as close evidence. Dan 2.x leaves such an order open
@@ -172,6 +174,9 @@ runs against both.
    A read that finds a record file whose stored id does not match the asked id treats it as absent. A write onto a
    slot whose file holds a different id is refused as a store fault (exit 5, reason `foreign-record`) and nothing
    is overwritten.
+   The id form (§3) is checked by the library before any store call, so every caller through the library or
+   `ccwko` gets `bad-id` (exit 3). A store read is total: an id outside the form names no record and is absent.
+   (`store_read_of_bad_id_is_absent`, run against both stores)
    (Dan 1.x/2.x `records.py::save_record`)
 2. A list of records skips a record that vanished or is torn, and raises any other access error. A read of one
    named record that is torn raises; a named record that is absent is reported as not found.
@@ -266,8 +271,10 @@ ended_at}`. `released_at` and `ended_at` are ISO 8601 times, absent until they h
    once (Dan 1.x and 2.x `set_command.py` `--end`, `sets.py::end_set`). A manual end in ccwkolib records the end and
    releases only the members still open, leaving the ones already released as they are.
 3. Ending is repeatable: `set-end` on an ended set succeeds and changes nothing. `set-end` on a set that was never
-   named exits 4 (not found) and creates nothing. A replacement set under the same name is kept.
-4. The library's `close` transition releases the closing order's membership and, when that leaves no open member,
+   named exits 4 (not found) and creates nothing. Naming a set under the name of an ended set replaces it, and the
+   replacement is kept. Naming over a set that has not ended is refused with `set-open`, record unchanged, so no
+   open member silently leaves its set.
+4. The library's `close` and `withdraw` transitions each release the order's membership and, when that leaves no open member,
    sets `ended_at`. The order and its set change in one command. If the store cannot write both atomically, it
    writes the order's close first and the set second. A reader may then briefly see a closed order whose
    membership is not yet released, but never an ended set with an open member: a set that ends early could let
@@ -276,7 +283,13 @@ ended_at}`. `released_at` and `ended_at` are ISO 8601 times, absent until they h
 5. A `join` of an order that belongs to a set must name that set, and is checked against the recorded set; Dan
    still runs the join (§1). The join is refused, record unchanged, with `set-ended` when the named set has ended,
    and with `set-mismatch` when the named set does not exist or does not list this order among its members. A
-   renamed set or a changed member list since the cut lands in one of these two refusals. The join's observed
+   renamed set or a changed member list since the cut lands in one of these two refusals. The check compares the
+   join's partners with the set's other members, group by group: each other member group must appear among the
+   partners and no partner group may be outside the set. Where a partner names a work order, that order must be the
+   member's own work order or a successor of it: any order whose `attempt_of` chain, walked within the same group,
+   reaches the member's order, however many retries deep. The chain cannot loop, because `attempt_of` may name
+   only an order that already exists and has ended (§4 rule 5). A partner naming a work order the store does not
+   hold, or one off the chain, is `set-mismatch`. The join's observed
    partners keep the order given (§7 rule 2). These are record-consistency checks, not join policy: they keep a join
    from recording partners the set no longer has, which is the omitted-partner defect.
 
@@ -299,7 +312,10 @@ Test cases: `end_set_is_repeatable` (`test_land_folders_end_set.py::test_end_rep
 `manual_end_releases_only_open_members`, `set_end_on_ended_set_changes_nothing`, `set_end_never_named_not_found`,
 `close_releases_member_and_ends_set_at_last`, `retried_close_completes_missing_release`, `ended_set_never_has_open_member`, `bad_set_name_refused`,
 `join_refuses_ended_set` (Dan 2.x fixture of the same name), `join_refuses_changed_members` and
-`join_refuses_renamed_set` (Dan 2.x fixtures, both as `set-mismatch`), `join_preserves_resolved_partner_order`.
+`join_refuses_renamed_set` (Dan 2.x fixtures, both as `set-mismatch`), `join_preserves_resolved_partner_order`
+(the partner work order is a successor of the member's), `join_partner_order_unrelated_to_member_refused`, `join_partner_retry_of_retry_accepted`,
+`join_partner_unknown_order_refused`,
+`naming_over_open_set_refused`, `naming_over_ended_set_replaces`, `withdraw_releases_member_and_ends_set_at_last`, `retried_withdraw_completes_missing_release`.
 
 ## 9. Queries
 
@@ -343,10 +359,12 @@ The library provides the read, list, set-member and failure ledger calls that th
    `missing-goal-or-done`, `attempt-unknown`, `attempt-other-group`, `attempt-still-open`, `bad-path`, `no-paths`, `set-too-small`,
    `group-in-other-set`, `evidence-missing` (a required evidence field, time or actor is blank or absent),
 `store-not-named` (enabled with no store named), `bad-time` (a reported time not in the §3 form), `bad-id` (an id outside the §3 form), `id-clash` (an id equal to
-a stored one ignoring case), `set-ended`, `set-mismatch` (§8 rule 5). A new rule adds a new id and never renames one.
+a stored one ignoring case), `set-ended`, `set-mismatch` (§8 rule 5), `set-open` (§8 rule 3). A new rule adds a new id and never renames one.
 2. **Bulk read.** One `list` call returns every open work order with its state, partners, last outcomes and gaps;
    `list --set <name>` returns that landing set whole, members with their records, and exits 4 if it was never
-   named. Dan's patrol (Dan 1.x `squash_held.py`, `unanswered_requests.py`, `stalled_work_orders.py`,
+   named. A member whose work order the store does not hold yet (a set may be named before its members are cut), or
+   whose record is torn, is listed with `"record": null`, and the call still exits 0, so the set reads whole and the
+   gap is visible. Dan's patrol (Dan 1.x `squash_held.py`, `unanswered_requests.py`, `stalled_work_orders.py`,
    `review_waits.py`), the queue pass and the dirty-folder list at cut, at landing and at lead start each use one
    `list` call, never one process per record.
 3. **Single read.** `show <id>` for one record.
@@ -354,7 +372,7 @@ a stored one ignoring case), `set-ended`, `set-mismatch` (§8 rule 5). A new rul
 5. **Missing store.** A read (`show`, `list`, `failures`) given a store folder that does not exist exits 5, names
    the missing store and creates nothing. Only `cut`, the first write, creates the store folder.
 
-Test cases: `fail_landing_recorded_and_listed_by_failures`, `read_of_missing_store_exits_5_and_creates_nothing`,
+Test cases: `list_set_member_without_record_is_null`, `fail_landing_recorded_and_listed_by_failures`, `read_of_missing_store_exits_5_and_creates_nothing`,
 `first_cut_creates_store`.
 
 Call volume, as estimated by the Dan designers (not measured): Dan 2.x #9438 gives 3-10 reads and 2-5 transitions per
