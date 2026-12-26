@@ -199,7 +199,7 @@ Order records are JSON files named `<id>.json`; set records are in `sets/<name>.
 use a temporary file in the same folder. The in-memory store keeps sets separately from orders and exposes its records,
 an optional write fault and a successful-write counter for callers and tests. The isolated dark-modes example uses this library implementation.
 
-Test cases: `write_is_atomic`, `bad_id_refused`, `id_case_clash_refused`, `mismatched_id_file_reads_absent`, `write_onto_foreign_record_refused`,
+Test cases: `write_is_atomic`, `bad_id_refused`, `store_read_of_bad_id_is_absent`, `id_case_clash_refused`, `mismatched_id_file_reads_absent`, `write_onto_foreign_record_refused`,
 `torn_record_is_skipped`, `torn_named_record_raises`, `access_error_is_raised`,
 `failed_transition_keeps_prior_bytes`, `stopped_batch_returns_completed`.
 
