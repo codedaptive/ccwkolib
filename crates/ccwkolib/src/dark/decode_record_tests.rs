@@ -2,7 +2,8 @@ use super::decode_record::decode_record;
 use super::encode_record::encode_record;
 use super::StoreErrorKind;
 use crate::lifecycle::{
-    HistoryEntry, HistoryEvent, Partner, Priority, Removal, State, Step, TestOutcome, WorkOrder,
+    HistoryEntry, HistoryEvent, Partner, Priority, PromotionResult, Removal, ResultOutcome, State,
+    Step, TestOutcome, WorkOrder,
 };
 use crate::scope::NeedEntry;
 
@@ -18,6 +19,20 @@ fn entry(event: HistoryEvent, priority: Priority) -> HistoryEntry {
         event,
         priority,
         evidence: vec!["log".into()],
+    }
+}
+
+fn result(id: &str, outcome: ResultOutcome, supersedes: Option<&str>) -> PromotionResult {
+    PromotionResult {
+        id: id.into(),
+        name: "zone-test".into(),
+        outcome,
+        revision: "r1".into(),
+        scope: "lib".into(),
+        at: "t2".into(),
+        actor: "coord".into(),
+        evidence: vec!["log".into()],
+        supersedes: supersedes.map(str::to_string),
     }
 }
 
@@ -58,6 +73,11 @@ fn full_order() -> WorkOrder {
             ),
         ],
         evidence: vec!["receipt".into()],
+        results: vec![
+            result("zt-1", ResultOutcome::Fail, None),
+            result("zt-2", ResultOutcome::Held, Some("zt-1")),
+            result("zt-3", ResultOutcome::Pass, Some("zt-2")),
+        ],
     }
 }
 
@@ -85,6 +105,7 @@ fn literal_order() -> WorkOrder {
             evidence: vec![],
         }],
         evidence: vec![],
+        results: vec![],
     }
 }
 
@@ -139,9 +160,18 @@ fn decode_record_reads_whole_records_only() {
     let torn = Err(StoreErrorKind::Torn);
     let extra_key = VALID.replacen(r#"{"id""#, r#"{"surprise":1,"id""#, 1);
     let extra_step_key = VALID.replace(r#""revision":"r1""#, r#""revision":"r1","surprise":1"#);
+    let with_results = |results: &str| {
+        VALID
+            .replacen(r#"{"id""#, &format!(r#"{{"results":{results},"id""#), 1)
+            .into_bytes()
+    };
     let mut rows = vec![
         ("round trip", encode_record(&full_order()), Ok(full_order())),
-        ("literal", VALID.into(), Ok(literal_order())),
+        ("no results key", VALID.into(), Ok(literal_order())),
+        ("empty results", with_results("[]"), Ok(literal_order())),
+        ("results not an array", with_results("{}"), torn.clone()),
+        ("result with an unknown key", with_results(r#"[{"outcome":"pass","extra":"x"}]"#), torn.clone()),
+        ("result with an unknown outcome", with_results(r#"[{"outcome":"maybe"}]"#), torn.clone()),
         ("cut short", b"{".to_vec(), torn.clone()),
         ("wrong shape", b"[]".to_vec(), torn.clone()),
         ("extra key", extra_key.into_bytes(), torn.clone()),

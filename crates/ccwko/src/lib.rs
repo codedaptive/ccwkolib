@@ -4,6 +4,7 @@ mod build_action;
 mod collect_words;
 mod command;
 mod command_from_name;
+mod evaluate_reply;
 mod flag_kind;
 mod invocation;
 mod parse_args;

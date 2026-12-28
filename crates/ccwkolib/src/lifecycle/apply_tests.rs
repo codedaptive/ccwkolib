@@ -12,7 +12,7 @@ fn order(state: State) -> WorkOrder {
         partners: vec![Partner { group: "A".into(), work_order: Some("a".into()), observed_revision: "rev".into() }],
         folder: Some("wo/lib/x".into()), state, history: vec![HistoryEntry { at: "earlier".into(),
             actor: "other".into(), event: HistoryEvent::Cut, priority: Priority::Routine, evidence: vec![] }],
-        evidence: vec!["old evidence".into()] }
+        evidence: vec!["old evidence".into()], results: vec![] }
 }
 
 #[test]

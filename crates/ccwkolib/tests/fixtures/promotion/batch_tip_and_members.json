@@ -1,0 +1,161 @@
+{
+  "name": "batch_tip_and_members",
+  "spec": "SPEC §9b",
+  "policy": {
+    "transitions": {
+      "land": {
+        "default": [
+          "agent-review"
+        ]
+      },
+      "publish": {
+        "default": [
+          "combined-test"
+        ]
+      }
+    },
+    "reporters": {
+      "agent-review": [
+        "adams",
+        "kong"
+      ]
+    }
+  },
+  "results": [
+    {
+      "id": "c1",
+      "name": "combined-test",
+      "outcome": "pass",
+      "revision": "T",
+      "scope": "lib",
+      "at": "2026-12-26T10:00:00Z",
+      "actor": "dan",
+      "evidence": [
+        "fixture-evidence"
+      ]
+    },
+    {
+      "id": "a1",
+      "name": "agent-review",
+      "outcome": "pass",
+      "revision": "M1",
+      "scope": "lib",
+      "at": "2026-12-26T10:00:00Z",
+      "actor": "kong",
+      "evidence": [
+        "fixture-evidence"
+      ]
+    }
+  ],
+  "request": [
+    {
+      "operation": "evaluate",
+      "transition": "publish",
+      "parent": "develop-1.0",
+      "revision": "T",
+      "scope": "lib"
+    },
+    {
+      "operation": "evaluate",
+      "transition": "land",
+      "parent": "develop-1.0",
+      "revision": "M1",
+      "scope": "lib"
+    },
+    {
+      "operation": "evaluate",
+      "transition": "land",
+      "parent": "develop-1.0",
+      "revision": "M2",
+      "scope": "lib"
+    }
+  ],
+  "expected": [
+    {
+      "exit_code": 0,
+      "answer": {
+        "ok": true,
+        "eligible": true,
+        "transition": "publish",
+        "parent": "develop-1.0",
+        "scope": "lib",
+        "requirements": [
+          {
+            "requirement": "combined-test",
+            "status": "satisfied",
+            "alternatives": [
+              {
+                "name": "combined-test",
+                "revision": "T",
+                "status": "pass",
+                "result": "c1"
+              }
+            ]
+          }
+        ],
+        "missing": [],
+        "failed": [],
+        "held": [],
+        "stale": []
+      }
+    },
+    {
+      "exit_code": 0,
+      "answer": {
+        "ok": true,
+        "eligible": true,
+        "transition": "land",
+        "parent": "develop-1.0",
+        "scope": "lib",
+        "requirements": [
+          {
+            "requirement": "agent-review",
+            "status": "satisfied",
+            "alternatives": [
+              {
+                "name": "agent-review",
+                "revision": "M1",
+                "status": "pass",
+                "result": "a1"
+              }
+            ]
+          }
+        ],
+        "missing": [],
+        "failed": [],
+        "held": [],
+        "stale": []
+      }
+    },
+    {
+      "exit_code": 0,
+      "answer": {
+        "ok": true,
+        "eligible": false,
+        "transition": "land",
+        "parent": "develop-1.0",
+        "scope": "lib",
+        "requirements": [
+          {
+            "requirement": "agent-review",
+            "status": "stale",
+            "alternatives": [
+              {
+                "name": "agent-review",
+                "revision": "M2",
+                "status": "stale",
+                "result": null
+              }
+            ]
+          }
+        ],
+        "missing": [],
+        "failed": [],
+        "held": [],
+        "stale": [
+          "agent-review"
+        ]
+      }
+    }
+  ]
+}

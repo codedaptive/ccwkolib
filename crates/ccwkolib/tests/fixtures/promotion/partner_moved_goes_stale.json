@@ -1,0 +1,137 @@
+{
+  "name": "partner_moved_goes_stale",
+  "spec": "SPEC §9b",
+  "policy": {
+    "transitions": {
+      "zone": {
+        "default": [
+          "zone-test"
+        ]
+      },
+      "integration": {
+        "default": [
+          "zone-test",
+          "combined-test",
+          "agent-review"
+        ],
+        "parents": {
+          "hotfix": [
+            "zone-test",
+            "agent-review"
+          ]
+        }
+      }
+    },
+    "reporters": {
+      "agent-review": [
+        "adams",
+        "kong"
+      ]
+    }
+  },
+  "results": [
+    {
+      "id": "z1",
+      "name": "zone-test",
+      "outcome": "pass",
+      "revision": "B1 p:T1 q:T2",
+      "scope": "lib",
+      "at": "2026-12-26T10:00:00Z",
+      "actor": "dan",
+      "evidence": [
+        "fixture-evidence"
+      ]
+    },
+    {
+      "id": "c1",
+      "name": "combined-test",
+      "outcome": "pass",
+      "revision": "B1 p:T1 q:T2",
+      "scope": "lib",
+      "at": "2026-12-26T10:00:00Z",
+      "actor": "dan",
+      "evidence": [
+        "fixture-evidence"
+      ]
+    },
+    {
+      "id": "a1",
+      "name": "agent-review",
+      "outcome": "pass",
+      "revision": "B1 p:T1 q:T2",
+      "scope": "lib",
+      "at": "2026-12-26T10:00:00Z",
+      "actor": "adams",
+      "evidence": [
+        "fixture-evidence"
+      ]
+    }
+  ],
+  "request": [
+    {
+      "operation": "evaluate",
+      "transition": "integration",
+      "parent": "develop-1.0",
+      "revision": "B1 p:T1 q:T3",
+      "scope": "lib"
+    }
+  ],
+  "expected": [
+    {
+      "exit_code": 0,
+      "answer": {
+        "ok": true,
+        "eligible": false,
+        "transition": "integration",
+        "parent": "develop-1.0",
+        "scope": "lib",
+        "requirements": [
+          {
+            "requirement": "zone-test",
+            "status": "stale",
+            "alternatives": [
+              {
+                "name": "zone-test",
+                "revision": "B1 p:T1 q:T3",
+                "status": "stale",
+                "result": null
+              }
+            ]
+          },
+          {
+            "requirement": "combined-test",
+            "status": "stale",
+            "alternatives": [
+              {
+                "name": "combined-test",
+                "revision": "B1 p:T1 q:T3",
+                "status": "stale",
+                "result": null
+              }
+            ]
+          },
+          {
+            "requirement": "agent-review",
+            "status": "stale",
+            "alternatives": [
+              {
+                "name": "agent-review",
+                "revision": "B1 p:T1 q:T3",
+                "status": "stale",
+                "result": null
+              }
+            ]
+          }
+        ],
+        "missing": [],
+        "failed": [],
+        "held": [],
+        "stale": [
+          "zone-test",
+          "combined-test",
+          "agent-review"
+        ]
+      }
+    }
+  ]
+}

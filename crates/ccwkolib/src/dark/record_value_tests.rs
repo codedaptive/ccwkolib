@@ -1,6 +1,7 @@
 use super::record_value::record_value;
 use crate::lifecycle::{
-    HistoryEntry, HistoryEvent, Partner, Priority, Removal, State, Step, TestOutcome, WorkOrder,
+    HistoryEntry, HistoryEvent, Partner, Priority, PromotionResult, Removal, ResultOutcome, State,
+    Step, TestOutcome, WorkOrder,
 };
 use crate::scope::NeedEntry;
 use serde_json::json;
@@ -71,7 +72,49 @@ fn record_value_has_the_published_shape() {
             json!({"step": {"withdraw": {"reason": "moot"}}}),
         ),
     ];
-    for (state, state_name, event, event_json) in rows {
+    let first = PromotionResult {
+        id: "zt-1".into(),
+        name: "zone-test".into(),
+        outcome: ResultOutcome::Fail,
+        revision: "r1".into(),
+        scope: "lib".into(),
+        at: "t2".into(),
+        actor: "coord".into(),
+        evidence: vec!["log".into()],
+        supersedes: None,
+    };
+    let second = PromotionResult {
+        id: "zt-2".into(),
+        outcome: ResultOutcome::Pass,
+        evidence: vec![],
+        supersedes: Some("zt-1".into()),
+        ..first.clone()
+    };
+    let third = PromotionResult {
+        id: "zt-3".into(),
+        outcome: ResultOutcome::Held,
+        ..first.clone()
+    };
+    let with_results = (
+        State::Cut,
+        "cut",
+        HistoryEvent::Cut,
+        json!("cut"),
+        vec![first, second, third],
+        json!([
+            {"id": "zt-1", "name": "zone-test", "outcome": "fail", "revision": "r1", "scope": "lib",
+                "at": "t2", "actor": "coord", "evidence": ["log"]},
+            {"id": "zt-2", "name": "zone-test", "outcome": "pass", "revision": "r1", "scope": "lib",
+                "at": "t2", "actor": "coord", "evidence": [], "supersedes": "zt-1"},
+            {"id": "zt-3", "name": "zone-test", "outcome": "held", "revision": "r1", "scope": "lib",
+                "at": "t2", "actor": "coord", "evidence": ["log"]}
+        ]),
+    );
+    let rows = rows
+        .into_iter()
+        .map(|(state, name, event, event_json)| (state, name, event, event_json, vec![], json!([])))
+        .chain([with_results]);
+    for (state, state_name, event, event_json, results, results_json) in rows {
         let order = WorkOrder {
             id: "wo-1".into(),
             group: "lib".into(),
@@ -96,6 +139,7 @@ fn record_value_has_the_published_shape() {
                 evidence: vec!["log".into()],
             }],
             evidence: vec!["receipt".into()],
+            results,
         };
         let expected = json!({
             "id": "wo-1",
@@ -116,7 +160,8 @@ fn record_value_has_the_published_shape() {
                 "priority": "routine",
                 "evidence": ["log"]
             }],
-            "evidence": ["receipt"]
+            "evidence": ["receipt"],
+            "results": results_json
         });
         assert_eq!(record_value(&order), expected);
     }

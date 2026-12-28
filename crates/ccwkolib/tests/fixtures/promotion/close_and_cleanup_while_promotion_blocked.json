@@ -1,0 +1,191 @@
+{
+  "name": "close_and_cleanup_while_promotion_blocked",
+  "spec": "SPEC §9b",
+  "policy": {
+    "transitions": {
+      "zone": {
+        "default": [
+          "zone-test"
+        ]
+      },
+      "integration": {
+        "default": [
+          "zone-test",
+          "combined-test",
+          "agent-review"
+        ],
+        "parents": {
+          "hotfix": [
+            "zone-test",
+            "agent-review"
+          ]
+        }
+      }
+    },
+    "reporters": {
+      "agent-review": [
+        "adams",
+        "kong"
+      ]
+    }
+  },
+  "results": [],
+  "request": [
+    {
+      "operation": "cut",
+      "id": "wo-promo",
+      "group": "lib",
+      "goal": "promotion fixture",
+      "done_when": "every step answers as expected",
+      "at": "2026-12-26T09:00:00Z",
+      "actor": "dan"
+    },
+    {
+      "operation": "join",
+      "id": "wo-promo",
+      "revision": "r1",
+      "at": "2026-12-26T09:01:00Z",
+      "actor": "dan"
+    },
+    {
+      "operation": "zone-test-pass",
+      "id": "wo-promo",
+      "revision": "r1",
+      "outcome": "passed",
+      "at": "2026-12-26T09:02:00Z",
+      "actor": "dan"
+    },
+    {
+      "operation": "push-verified",
+      "id": "wo-promo",
+      "pushed": "r1",
+      "remote": "r1",
+      "at": "2026-12-26T09:03:00Z",
+      "actor": "dan"
+    },
+    {
+      "operation": "close",
+      "id": "wo-promo",
+      "removal": "removed",
+      "at": "2026-12-26T09:04:00Z",
+      "actor": "dan"
+    },
+    {
+      "operation": "result",
+      "id": "wo-promo",
+      "result_id": "z1",
+      "name": "zone-test",
+      "outcome": "pass",
+      "revision": "r1",
+      "scope": "lib",
+      "at": "2026-12-26T10:00:00Z",
+      "actor": "dan",
+      "evidence": [
+        "fixture-evidence"
+      ]
+    },
+    {
+      "operation": "evaluate",
+      "transition": "integration",
+      "parent": "develop-1.0",
+      "revision": "r1",
+      "scope": "lib",
+      "order": "wo-promo"
+    }
+  ],
+  "expected": [
+    {
+      "exit_code": 0,
+      "ok": true,
+      "state": "cut",
+      "history_entries": 1
+    },
+    {
+      "exit_code": 0,
+      "ok": true,
+      "state": "joined",
+      "history_entries": 2
+    },
+    {
+      "exit_code": 0,
+      "ok": true,
+      "state": "zone_tested",
+      "history_entries": 3
+    },
+    {
+      "exit_code": 0,
+      "ok": true,
+      "state": "pushed",
+      "history_entries": 4
+    },
+    {
+      "exit_code": 0,
+      "ok": true,
+      "state": "closed",
+      "history_entries": 5,
+      "removal": "removed"
+    },
+    {
+      "exit_code": 0,
+      "ok": true,
+      "state": "closed",
+      "history_entries": 5
+    },
+    {
+      "exit_code": 0,
+      "answer": {
+        "ok": true,
+        "eligible": false,
+        "transition": "integration",
+        "parent": "develop-1.0",
+        "scope": "lib",
+        "state": "closed",
+        "requirements": [
+          {
+            "requirement": "zone-test",
+            "status": "satisfied",
+            "alternatives": [
+              {
+                "name": "zone-test",
+                "revision": "r1",
+                "status": "pass",
+                "result": "z1"
+              }
+            ]
+          },
+          {
+            "requirement": "combined-test",
+            "status": "missing",
+            "alternatives": [
+              {
+                "name": "combined-test",
+                "revision": "r1",
+                "status": "missing",
+                "result": null
+              }
+            ]
+          },
+          {
+            "requirement": "agent-review",
+            "status": "missing",
+            "alternatives": [
+              {
+                "name": "agent-review",
+                "revision": "r1",
+                "status": "missing",
+                "result": null
+              }
+            ]
+          }
+        ],
+        "missing": [
+          "combined-test",
+          "agent-review"
+        ],
+        "failed": [],
+        "held": [],
+        "stale": []
+      }
+    }
+  ]
+}

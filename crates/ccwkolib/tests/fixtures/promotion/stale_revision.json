@@ -1,0 +1,87 @@
+{
+  "name": "stale_revision",
+  "spec": "SPEC §9b",
+  "policy": {
+    "transitions": {
+      "zone": {
+        "default": [
+          "zone-test"
+        ]
+      },
+      "integration": {
+        "default": [
+          "zone-test",
+          "combined-test",
+          "agent-review"
+        ],
+        "parents": {
+          "hotfix": [
+            "zone-test",
+            "agent-review"
+          ]
+        }
+      }
+    },
+    "reporters": {
+      "agent-review": [
+        "adams",
+        "kong"
+      ]
+    }
+  },
+  "results": [
+    {
+      "id": "z1",
+      "name": "zone-test",
+      "outcome": "pass",
+      "revision": "r1",
+      "scope": "lib",
+      "at": "2026-12-26T10:00:00Z",
+      "actor": "dan",
+      "evidence": [
+        "fixture-evidence"
+      ]
+    }
+  ],
+  "request": [
+    {
+      "operation": "evaluate",
+      "transition": "zone",
+      "parent": "develop-1.0",
+      "revision": "r2",
+      "scope": "lib"
+    }
+  ],
+  "expected": [
+    {
+      "exit_code": 0,
+      "answer": {
+        "ok": true,
+        "eligible": false,
+        "transition": "zone",
+        "parent": "develop-1.0",
+        "scope": "lib",
+        "requirements": [
+          {
+            "requirement": "zone-test",
+            "status": "stale",
+            "alternatives": [
+              {
+                "name": "zone-test",
+                "revision": "r2",
+                "status": "stale",
+                "result": null
+              }
+            ]
+          }
+        ],
+        "missing": [],
+        "failed": [],
+        "held": [],
+        "stale": [
+          "zone-test"
+        ]
+      }
+    }
+  ]
+}

@@ -12,7 +12,7 @@ fn open_order_value_has_the_published_shape() {
     let record = json!({
         "id": "wo-1", "group": "lib", "parent": null, "attempt_of": null, "goal": "goal", "done_when": "done",
         "declared_paths": [], "needs": [], "partners": [], "folder": null, "state": "pushed",
-        "history": [], "evidence": []
+        "history": [], "evidence": [], "results": []
     });
     let none = LastOutcomes { join: None, zone_test: None, push: None, failed_landing: None };
     let all = LastOutcomes {

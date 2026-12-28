@@ -1,14 +1,24 @@
+use crate::evaluate_reply::evaluate_reply;
 use crate::set_reply::set_reply;
 use crate::{answer_reply, Action, Invocation, Reply};
 use ccwkolib::{
     ledger_apply, ledger_cut, ledger_fail_landing, ledger_failures, ledger_list, ledger_need,
-    ledger_open, ledger_read, open_order_value, record_value, Answer, FileStore, Ledger, Mode,
-    Report, Settings, Step, WorkOrder,
+    ledger_open, ledger_read, ledger_result, open_order_value, parse_result_outcome, record_value,
+    Answer, FileStore, Ledger, Mode, PromotionResult, Report, Revisions, Settings, Step, WorkOrder,
 };
 use serde_json::{json, Value};
 
 pub fn run_invocation(invocation: Invocation) -> Reply {
     let settings = Settings { mode: Mode::On, store: invocation.store };
+    if let Action::Evaluate {
+        transition, parent, scope, revision, revision_of, policy, results, order,
+    } = invocation.action {
+        return evaluate_reply(
+            settings, order, transition, parent, scope,
+            Revisions { default: revision, by_name: revision_of.into_iter().collect() },
+            (policy, results),
+        );
+    }
     match ledger_open(&settings, |folder| FileStore::open(folder)) {
         Answer::Done(mut ledger) => run_action(&mut ledger, invocation.action),
         failed => answer_reply(failed, "", |_| Value::Null),
@@ -42,6 +52,18 @@ fn run_action(ledger: &mut Ledger<FileStore>, action: Action) -> Reply {
         Action::FailLanding { id, detail, report } => {
             record_reply(ledger_fail_landing(ledger, &id, detail, report), &id)
         }
+        Action::Result { id, result_id, name, outcome, revision, scope, supersedes, report } => {
+            let outcome = match parse_result_outcome(&outcome) {
+                Ok(outcome) => outcome,
+                Err(refusal) => return record_reply(Answer::Refused(refusal), &id),
+            };
+            let result = PromotionResult {
+                id: result_id, name, outcome, revision, scope, supersedes,
+                at: report.at, actor: report.actor, evidence: report.evidence,
+            };
+            record_reply(ledger_result(ledger, &id, result), &id)
+        }
+        Action::Evaluate { .. } => unreachable!("evaluate is dispatched before opening the store"),
         Action::Show { id } => record_reply(ledger_read(ledger, &id), &id),
         Action::List => answer_reply(ledger_list(ledger), "", |orders| {
             orders_value(orders.iter().map(open_order_value).collect())

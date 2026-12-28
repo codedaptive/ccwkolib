@@ -9,7 +9,7 @@ fn set_members_value_has_the_published_shape() {
     let record = json!({
         "id": "app-1", "group": "lib", "parent": null, "attempt_of": null, "goal": "goal", "done_when": "done",
         "declared_paths": [], "needs": [], "partners": [], "folder": null, "state": "cut",
-        "history": [], "evidence": []
+        "history": [], "evidence": [], "results": []
     });
     for (label, held, expected_record) in [
         ("with a record", Some(order("app-1", State::Cut)), record),

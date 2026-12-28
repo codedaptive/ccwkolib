@@ -21,7 +21,7 @@ fn predecessor(joined: bool) -> WorkOrder {
         state: if joined { State::Closed } else { State::Cut },
         history: if joined { vec![HistoryEntry { at: "earlier".into(), actor: "other".into(),
             event: HistoryEvent::Step(Step::Join { revision: "revision".into(), set: None }),
-            priority: Priority::Routine, evidence: vec![] }] } else { vec![] }, evidence: vec![] }
+            priority: Priority::Routine, evidence: vec![] }] } else { vec![] }, evidence: vec![], results: vec![] }
 }
 
 #[test]

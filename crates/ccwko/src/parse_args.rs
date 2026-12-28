@@ -19,7 +19,7 @@ pub fn parse_args(args: &[String]) -> Result<Invocation, Reply> {
 }
 
 fn take_id(command: Command, name: &str, mut positionals: Vec<String>) -> Result<String, Reply> {
-    let expected = usize::from(!matches!(command, Command::List | Command::Failures));
+    let expected = usize::from(!matches!(command, Command::List | Command::Failures | Command::Evaluate));
     if positionals.len() != expected {
         return Err(usage_reply(&format!(
             "{name} takes {expected} id, {} given",

@@ -1,0 +1,62 @@
+{
+  "name": "unknown_transition_refused",
+  "spec": "SPEC §9b",
+  "policy": {
+    "transitions": {
+      "zone": {
+        "default": [
+          "zone-test"
+        ]
+      },
+      "integration": {
+        "default": [
+          "zone-test",
+          "combined-test",
+          "agent-review"
+        ],
+        "parents": {
+          "hotfix": [
+            "zone-test",
+            "agent-review"
+          ]
+        }
+      }
+    },
+    "reporters": {
+      "agent-review": [
+        "adams",
+        "kong"
+      ]
+    }
+  },
+  "results": [
+    {
+      "id": "z1",
+      "name": "zone-test",
+      "outcome": "pass",
+      "revision": "r1",
+      "scope": "lib",
+      "at": "2026-12-26T10:00:00Z",
+      "actor": "dan",
+      "evidence": [
+        "fixture-evidence"
+      ]
+    }
+  ],
+  "request": [
+    {
+      "operation": "evaluate",
+      "transition": "release",
+      "parent": "develop-1.0",
+      "revision": "r1",
+      "scope": "lib"
+    }
+  ],
+  "expected": [
+    {
+      "exit_code": 3,
+      "ok": false,
+      "rule": "transition-unknown"
+    }
+  ]
+}

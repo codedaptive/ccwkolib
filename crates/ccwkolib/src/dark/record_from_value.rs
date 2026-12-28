@@ -2,16 +2,21 @@ use super::exact_fields::exact_fields;
 use super::history_from_value::history_from_value;
 use super::list_from_value::list_from_value;
 use super::optional_text_from_value::optional_text_from_value;
+use super::result_from_value::result_from_value;
 use super::text_from_value::text_from_value;
 use super::texts_from_value::texts_from_value;
-use crate::lifecycle::{Partner, State, WorkOrder};
+use crate::lifecycle::{Partner, PromotionResult, State, WorkOrder};
 use crate::scope::NeedEntry;
 use serde_json::Value;
 
 pub(crate) fn record_from_value(value: &Value) -> Result<WorkOrder, String> {
+    let mut fields = value.clone();
+    let results = fields
+        .as_object_mut()
+        .and_then(|object| object.remove("results"));
     let [id, group, parent, attempt_of, goal, done_when, declared_paths, needs, partners, folder, state, history, evidence] =
         exact_fields(
-            value,
+            &fields,
             "record",
             [
                 "id",
@@ -43,6 +48,16 @@ pub(crate) fn record_from_value(value: &Value) -> Result<WorkOrder, String> {
         state: state_from_value(state)?,
         history: list_from_value(history, "history", history_from_value)?,
         evidence: texts_from_value(evidence, "evidence")?,
+        results: results
+            .map(|list| results_from_value(&list))
+            .transpose()?
+            .unwrap_or_default(),
+    })
+}
+
+fn results_from_value(value: &Value) -> Result<Vec<PromotionResult>, String> {
+    list_from_value(value, "results", |item| {
+        result_from_value(item).map_err(|refusal| refusal.reason)
     })
 }
 

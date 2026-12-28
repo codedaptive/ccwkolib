@@ -1,0 +1,114 @@
+{
+  "name": "either_list_hotfix",
+  "spec": "SPEC §9b",
+  "policy": {
+    "transitions": {
+      "publish": {
+        "default": [
+          "combined-test"
+        ]
+      },
+      "hotfix": {
+        "default": [
+          "hotfix-tested"
+        ]
+      }
+    },
+    "reporters": {
+      "agent-review": [
+        "adams",
+        "kong"
+      ]
+    }
+  },
+  "results": [
+    {
+      "id": "h1",
+      "name": "hotfix-tested",
+      "outcome": "pass",
+      "revision": "r1",
+      "scope": "lib",
+      "at": "2026-12-26T10:00:00Z",
+      "actor": "dan",
+      "evidence": [
+        "fixture-evidence"
+      ]
+    }
+  ],
+  "request": [
+    {
+      "operation": "evaluate",
+      "transition": "publish",
+      "parent": "develop-1.0",
+      "revision": "r1",
+      "scope": "lib"
+    },
+    {
+      "operation": "evaluate",
+      "transition": "hotfix",
+      "parent": "develop-1.0",
+      "revision": "r1",
+      "scope": "lib"
+    }
+  ],
+  "expected": [
+    {
+      "exit_code": 0,
+      "answer": {
+        "ok": true,
+        "eligible": false,
+        "transition": "publish",
+        "parent": "develop-1.0",
+        "scope": "lib",
+        "requirements": [
+          {
+            "requirement": "combined-test",
+            "status": "missing",
+            "alternatives": [
+              {
+                "name": "combined-test",
+                "revision": "r1",
+                "status": "missing",
+                "result": null
+              }
+            ]
+          }
+        ],
+        "missing": [
+          "combined-test"
+        ],
+        "failed": [],
+        "held": [],
+        "stale": []
+      }
+    },
+    {
+      "exit_code": 0,
+      "answer": {
+        "ok": true,
+        "eligible": true,
+        "transition": "hotfix",
+        "parent": "develop-1.0",
+        "scope": "lib",
+        "requirements": [
+          {
+            "requirement": "hotfix-tested",
+            "status": "satisfied",
+            "alternatives": [
+              {
+                "name": "hotfix-tested",
+                "revision": "r1",
+                "status": "pass",
+                "result": "h1"
+              }
+            ]
+          }
+        ],
+        "missing": [],
+        "failed": [],
+        "held": [],
+        "stale": []
+      }
+    }
+  ]
+}

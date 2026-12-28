@@ -15,5 +15,6 @@ pub fn order(id: &str) -> WorkOrder {
         state: State::Cut,
         history: Vec::new(),
         evidence: Vec::new(),
+        results: vec![],
     }
 }

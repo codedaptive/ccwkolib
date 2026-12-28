@@ -1,0 +1,122 @@
+{
+  "name": "withdrawn_order_still_evaluates",
+  "spec": "SPEC §9b",
+  "policy": {
+    "transitions": {
+      "zone": {
+        "default": [
+          "zone-test"
+        ]
+      },
+      "integration": {
+        "default": [
+          "zone-test",
+          "combined-test",
+          "agent-review"
+        ],
+        "parents": {
+          "hotfix": [
+            "zone-test",
+            "agent-review"
+          ]
+        }
+      }
+    },
+    "reporters": {
+      "agent-review": [
+        "adams",
+        "kong"
+      ]
+    }
+  },
+  "results": [],
+  "request": [
+    {
+      "operation": "cut",
+      "id": "wo-promo",
+      "group": "lib",
+      "goal": "promotion fixture",
+      "done_when": "every step answers as expected",
+      "at": "2026-12-26T09:00:00Z",
+      "actor": "dan"
+    },
+    {
+      "operation": "withdraw",
+      "id": "wo-promo",
+      "reason": "superseded",
+      "at": "2026-12-26T09:01:00Z",
+      "actor": "dan"
+    },
+    {
+      "operation": "result",
+      "id": "wo-promo",
+      "result_id": "z1",
+      "name": "zone-test",
+      "outcome": "pass",
+      "revision": "r1",
+      "scope": "lib",
+      "at": "2026-12-26T10:00:00Z",
+      "actor": "dan",
+      "evidence": [
+        "fixture-evidence"
+      ]
+    },
+    {
+      "operation": "evaluate",
+      "transition": "zone",
+      "parent": "develop-1.0",
+      "revision": "r1",
+      "scope": "lib",
+      "order": "wo-promo"
+    }
+  ],
+  "expected": [
+    {
+      "exit_code": 0,
+      "ok": true,
+      "state": "cut",
+      "history_entries": 1
+    },
+    {
+      "exit_code": 0,
+      "ok": true,
+      "state": "withdrawn",
+      "history_entries": 2
+    },
+    {
+      "exit_code": 0,
+      "ok": true,
+      "state": "withdrawn",
+      "history_entries": 2
+    },
+    {
+      "exit_code": 0,
+      "answer": {
+        "ok": true,
+        "eligible": true,
+        "transition": "zone",
+        "parent": "develop-1.0",
+        "scope": "lib",
+        "state": "withdrawn",
+        "requirements": [
+          {
+            "requirement": "zone-test",
+            "status": "satisfied",
+            "alternatives": [
+              {
+                "name": "zone-test",
+                "revision": "r1",
+                "status": "pass",
+                "result": "z1"
+              }
+            ]
+          }
+        ],
+        "missing": [],
+        "failed": [],
+        "held": [],
+        "stale": []
+      }
+    }
+  ]
+}

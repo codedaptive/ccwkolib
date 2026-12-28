@@ -34,6 +34,7 @@ fn validation_list_latency() {
                 evidence: vec![],
             }],
             evidence: vec![],
+            results: vec![],
         }).unwrap();
     }
     let start = Instant::now();

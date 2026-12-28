@@ -15,6 +15,14 @@ impl FlagKind {
             | (Command::Join | Command::List, "--set")
             | (Command::SetName | Command::SetEnd, "--at") => Some(FlagKind::Single),
             (Command::SetName, "--member") => Some(FlagKind::Repeated),
+            (Command::Evaluate, flag) => match flag {
+                "--transition" | "--parent" | "--revision" | "--scope" | "--policy" | "--order"
+                | "--results" => Some(FlagKind::Single),
+                "--revision-of" => Some(FlagKind::Repeated),
+                _ => None,
+            },
+            (Command::Result, "--result-id" | "--name" | "--outcome" | "--revision" | "--scope"
+                | "--supersedes") => Some(FlagKind::Single),
             (
                 Command::Show
                 | Command::List
