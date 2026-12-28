@@ -23,7 +23,7 @@ Sections marked **OPEN** wait on a ruling. Everything else is decided by this dr
 | Jin / Ting | Test selection, code intelligence | Receipts, covers, overlap queries |
 
 Duan is a third Code Chi workflow client, named by creator #673 as a consumer of the §9b evaluator. No Duan team is
-active yet (creator #692); the `ccwko evaluate` contract, which needs no store, is kept for it to adopt later.
+active yet (creator, 2026-12-27 21:39); the `ccwko evaluate` contract, which needs no store, is kept for it to adopt later.
 
 Release-line ownership is undecided and stays with Wuji until Bob rules. This spec says nothing about it.
 
@@ -366,7 +366,7 @@ The library provides the read, list, set-member and failure ledger calls that th
    `group-in-other-set`, `evidence-missing` (a required evidence field, time or actor is blank or absent),
 `store-not-named` (enabled with no store named), `bad-time` (a reported time not in the §3 form), `bad-id` (an id outside the §3 form), `id-clash` (an id equal to
 a stored one ignoring case), `set-ended`, `set-mismatch` (§8 rule 5), `set-open` (§8 rule 3), `bad-outcome`, `bad-policy`, `bad-results`,
-`transition-unknown` (§9b). A new rule adds a new id and never renames one.
+`transition-unknown`, `result-exists`, `supersedes-unknown` (§9b). A new rule adds a new id and never renames one.
 2. **Bulk read.** One `list` call returns every open work order with its state, partners, last outcomes and gaps;
    `list --set <name>` returns that landing set whole, members with their records, and exits 4 if it was never
    named. A member whose work order the store does not hold yet (a set may be named before its members are cut), or
@@ -397,10 +397,11 @@ Test cases: `refused_transition_exits_nonzero_with_rule`, `refused_transition_le
 
 ## 9b. Promotion policy
 
-ccwkolib answers one question: does this revision, in this scope, have the results the repository's policy requires
-for this transition from this parent? It answers yes or no and names each requirement that is missing, failed or
-stale. It runs no test, reads no repository, and blocks nothing. The caller decides what to do with the answer.
-(Bob approved shared promotion policy, creator #673/#674, moot bf2263f5-ddd2-422b-9e7b-19e89ddd6434.)
+ccwkolib answers one question: do the results recorded for this work, in this scope, meet what the repository's
+policy requires for this transition from this parent? It answers yes or no and names each requirement that is
+missing, failed, held or stale. It runs no test, makes no version-control query, and blocks nothing. The caller
+decides what to do with the answer. (Bob approved shared promotion policy, creator #673/#674, moot
+bf2263f5-ddd2-422b-9e7b-19e89ddd6434; reconciled with Designer-Dan, Designer-Dan2x and Designer-Wuji, creator #728.)
 
 A promotion transition is caller text (for example `zone`, `integration`, `develop-1.0`, `main`), separate from the
 §4 lifecycle. No §4 transition reads a policy or a result. So `zone_test_pass`, `push_verified` and `close` behave
@@ -409,20 +410,30 @@ even when every later promotion is blocked, and an ordinary remote checkpoint pu
 
 ### Results
 
-A result is `{name, outcome, revision, scope, at, actor, evidence}`: `name` is the requirement it answers (§3 id
-form), `outcome` is `pass` or `fail` (anything else is `bad-outcome`), `revision` and `scope` are opaque nonblank
-text the caller observed, `at` and `actor` follow §3, and `evidence` is the list of outcome references, as on a
-history entry. An authorized agent report (a review, a Kong check) is a result like any other; its `actor` is the
-agent.
+A result is `{id, name, outcome, revision, scope, at, actor, evidence, supersedes}`.
 
-1. `ccwko result <id>` appends one result to the order's `results` list. Results are append-only: a later result
-   never replaces an earlier one; evaluation picks (rule 4 below). A record with no `results` key reads as an empty
-   list.
+- `id` names the result, in the §3 id form, unique among the order's results (`result-exists` otherwise).
+- `name` is the requirement it answers (§3 id form).
+- `outcome` is `pass`, `fail` or `held` (anything else is `bad-outcome`). `held` is a result that does not satisfy
+  its requirement yet and is not a failure: Dan 2.x's approval given with a fix that is not folded in
+  (`approval/verify.py:39-56`). It stops being held only when a later result supersedes it.
+- `revision` is the result's validity key: opaque nonblank text the caller builds from whatever the result depends
+  on (rule 7). `scope` is opaque nonblank text.
+- `at` and `actor` follow §3; `evidence` is the list of outcome references, as on a history entry.
+- `supersedes` is optional: the id of an earlier result on the same order with the same name and scope, at any
+  revision. An id the order does not hold, or one with another name or scope, is refused with `supersedes-unknown`.
+  Supersession is how a caller carries a result to a new revision, revokes it, answers a send-back, or releases a
+  hold, explicitly, without relying on clocks.
+
+An authorized agent report (a review, a Kong check) is a result like any other; its `actor` is the agent.
+
+1. `ccwko result <id>` appends one result to the order's `results` list. Results are append-only: nothing is
+   replaced or deleted. A record with no `results` key reads as an empty list.
 2. Recording a result changes neither state nor history, and is accepted in every state, `closed` and `withdrawn`
    included, because combined tests and reviews run after the order has closed (§4 rule 2).
-3. A blank or absent time, actor, name, revision or scope is refused with `evidence-missing`; a time not in the
-   §3 form with `bad-time`; a name outside the §3 id form with `bad-id`. Revision and scope have no form beyond
-   nonblank. A refused result leaves the record unchanged.
+3. A blank or absent result id, time, actor, name, revision or scope is refused with `evidence-missing`; a time not
+   in the §3 form with `bad-time`; a result id or name outside the §3 id form with `bad-id`. Revision and scope have
+   no form beyond nonblank. A refused result leaves the record unchanged.
 
 ### Policy
 
@@ -438,100 +449,156 @@ The caller passes the repository's policy as JSON. ccwkolib never stores it. Sha
   exactly: no case folding and no ref-name normalisation (Wuji `publish_for`).
 - An empty item list requires nothing. That is the operator's choice.
 - `reporters` limits who may answer a name. A result from an actor not listed for its name is not counted. A name
-  with no `reporters` entry accepts any actor.
-- Unknown or repeated keys, a non-array list, a non-string, empty or blank item, an empty alternative (`a||b`, `|a`)
-  or an empty parent key are `bad-policy`, with the reason naming the key. `transitions` is required; `parents`
-  and `reporters` are optional. The decoder follows Wuji's `decode_evidence_member` exact-keys rule.
+  with no `reporters` entry accepts any actor. A team whose landing tool approves some changes itself (Dan 2.x's
+  docs seat, `documents/docs_seat_refusal.py`) lists that tool's actor.
+- Unknown or repeated keys, a non-array list, a non-string, empty or blank item, an empty alternative (`a||b`, `|a`,
+  `a|`) or an empty parent key are `bad-policy`, with the reason naming the key. `transitions` is required;
+  `parents` and `reporters` are optional. The decoder follows Wuji's `decode_evidence_member` exact-keys rule.
+  Wuji read a hand-edited `a|` as `a`; here it is refused, since a policy is written new for ccwkolib and Wuji's own
+  init never wrote one.
 - A transition the policy does not name is refused with `transition-unknown`. It is never read as "require nothing".
 
 ### Evaluation
 
-Input: transition, parent, revision, scope, the policy, and results. Results come from the named order's `results`
-in the store, plus any results the caller passes in the request (a caller with no store passes them all). Both use
-the shape above.
+Input: transition, parent, scope, a default revision, optional revisions per requirement name, the policy, and
+results. Results come from the named order's `results` in the store, plus any results the caller passes in the
+request (a caller with no store passes them all). Both use the shape above; ids must be unique across both
+(`result-exists`).
 
-4. For each name, only results with that exact name and scope, from an allowed reporter, count. Among them, the
-   results whose revision equals the evaluated revision decide: the latest by `at` (text order, §3) gives `pass` or
-   `fail`; on equal `at`, `fail` wins. When none is at this revision but some are at another, the name is `stale`.
-   When none counts at all, it is `missing`.
+4. For each name, only results with that exact name and scope, from an allowed reporter, count. A counting result
+   that another counting result supersedes is set aside. Of the rest, those whose revision equals the evaluated
+   revision for that name decide: one decides alone; of several, the latest by `at` (text order, §3) decides, and on
+   equal `at`, `fail` before `held` before `pass`. Supersession is always applied before time, so the end of a
+   supersession chain wins over a newer timestamp elsewhere in it (Dan 2.x
+   `test_approval_supersedes_newer_timestamp`). When none is left at this revision but some counting result exists
+   at another, the name is `stale`. When none counts at all, it is `missing`.
 5. An item is satisfied when any of its alternatives is `pass`. An unsatisfied item takes the first status that
-   applies to any of its alternatives, in the order `failed`, `stale`, `missing`, and lists each alternative's own
-   status.
+   applies to any of its alternatives, in the order `failed`, `held`, `stale`, `missing`, and lists each
+   alternative's own status.
 6. `eligible` is true when every item is satisfied, so an empty list is eligible.
-7. Revision comparison is exact text. A caller that wants a result to survive a rebase with identical content passes
-   tree ids, as Dan 1.x does (`set_g4_stale.py::_evidence_changed` compares `^{tree}`); one that wants exact commits
-   passes commit ids. ccwkolib does not know the difference.
-8. Evaluation reads and never writes. An ineligible answer is still exit 0 with `"ok": true`.
+7. **The validity key is the caller's.** Revision comparison is exact text, and ccwkolib does not know what the text
+   means. The caller builds the key from everything the result depends on, the same way when it records the result
+   and when it asks, and may use a different key per requirement (`--revision-of`). Keys in use today:
+   - Dan 1.x combined zone test of a landing set: the base commit and every partner's tree, in set order
+     (`set_g4_stale.py:_evidence_changed` compares the base as a commit and partners as trees), so a base that
+     moves to an equal tree, or any partner that moves, makes the result stale.
+   - Dan 2.x approval: the change's own-patch identity, so an approval survives a move that leaves the patch
+     unchanged (`approval/retention.py:33-48`, Wuji `rereview` `same_patch`). Until Wuji gives such an identity, Dan
+     keeps calling `rereview` and, on `same_patch`, records a new `pass` at the new revision that supersedes the old
+     one.
+   - Dan 2.x tool-check: the own-diff hash (`folders/checks.py:carry_tool_check`). Dan 2.x combined tests: the
+     integration commit (`publication/gate.py:53-62`).
+8. Evaluation reads and never writes. An ineligible answer is exit 0 with `"ok": true` and `"eligible": false`.
+   Every caller branches on `eligible`, never on the exit code or `ok`; a caller that treats a successful answer as
+   a pass, as Dan treats a Wuji answer today (`adapters/wuji.py:66`), would advance work that is not eligible.
+9. One evaluation judges one set of keys. Where a step needs more, the caller makes one evaluation per need and
+   combines them:
+   - publication of a batch (Wuji SPEC-land 10): the batch tip on the publish transition, and each member on the
+     land transition; all must be eligible.
+   - a hotfix, or a commit already on the remote, accepted when either of two lists holds: one evaluation per list;
+     either eligible suffices.
+10. Evaluation ignores the order's lifecycle state. With `--order`, the answer carries the order's `state`, so a
+    caller that refuses withdrawn work (Dan 2.x `landing/unapproved.py`) needs no second call.
+11. Facts that need a repository stay with the caller, which records the outcome as a result: a commit older than its
+    approval or with an unreadable time (Dan 2.x `approval/verify.py:60-67`), a partner missing from the recorded set
+    but already in the base (Dan 1.x `missing_partners_stale.py`, `partners_at_base.py`), and an unreadable
+    repository. ccwkolib sees only the text it is given.
 
-`ccwko evaluate --transition <t> --parent <p> --revision <r> --scope <s> --policy <file> [--order <id>]
-[--results <file>]`. `--results` is a JSON array of results; a malformed one is `bad-results`. Without `--order`
-the store is not opened, so `evaluate` works without a store. With `--order`, an unknown id exits 4 and a missing
-store exits 5 (§9a rule 5). Answer:
+`ccwko evaluate --transition <t> --parent <p> --revision <r> [--revision-of <name>=<r>]... --scope <s>
+--policy <file> [--order <id>] [--results <file>]`. `--results` is a JSON array of results; a malformed one is
+`bad-results`. Without `--order` the store is not opened, so `evaluate` works without a store. With `--order`, an
+unknown id exits 4 and a missing store exits 5 (§9a rule 5). Answer:
 
 ```json
-{"ok": true, "eligible": false, "transition": "integration", "parent": "develop-1.0", "revision": "r2",
- "scope": "lib",
+{"ok": true, "eligible": false, "transition": "integration", "parent": "develop-1.0", "scope": "lib",
+ "state": "closed",
  "requirements": [
-   {"requirement": "zone-test", "status": "satisfied", "alternatives": [{"name": "zone-test", "status": "pass"}]},
+   {"requirement": "zone-test", "status": "satisfied",
+    "alternatives": [{"name": "zone-test", "revision": "r2", "status": "pass", "result": "zt-2"}]},
    {"requirement": "combined-test|ccjin-proven", "status": "stale",
-    "alternatives": [{"name": "combined-test", "status": "stale"}, {"name": "ccjin-proven", "status": "missing"}]}],
- "missing": [], "failed": [], "stale": ["combined-test|ccjin-proven"]}
+    "alternatives": [{"name": "combined-test", "revision": "r2", "status": "stale", "result": null},
+                     {"name": "ccjin-proven", "revision": "r2", "status": "missing", "result": null}]}],
+ "missing": [], "failed": [], "held": [], "stale": ["combined-test|ccjin-proven"]}
 ```
 
-`requirements` keeps policy order. `missing`, `failed` and `stale` list the unsatisfied items by their policy text,
-in policy order.
+`requirements` keeps policy order; each alternative names the revision it was judged at and the id of the deciding
+result, or null. `missing`, `failed`, `held` and `stale` list the unsatisfied items by their policy text, in policy
+order. `state` is present only with `--order`.
 
 The library provides `decode_policy`, `requirements_for(policy, transition, parent)`, `evaluate(requirements,
-reporters, revision, scope, results)` as pure functions, `record_result` as a work-order change, and
+reporters, revisions, scope, results)` as pure functions, `record_result` as a work-order change, and
 `ledger_result` and `ledger_evaluate` over the store, disabled without store access when off (§2).
 
 ### Shared fixtures
 
 One fixture set, `crates/ccwkolib/tests/fixtures/promotion/`, one JSON file per case holding the policy, results,
-request and expected answer. The lib tests and both Dans' adapter tests read the same files. Policy used by the cases
-unless a case says otherwise:
+steps and expected answers. The lib tests and both Dans' adapter tests read the same files. Every fixture asserts
+`ok` and `eligible` separately. Policy used by the cases unless a case says otherwise:
 
 `{"transitions": {"zone": {"default": ["zone-test"]}, "integration": {"default": ["zone-test", "combined-test",
 "agent-review"], "parents": {"hotfix": ["zone-test", "agent-review"]}}}, "reporters": {"agent-review": ["adams",
 "kong"]}}`
 
-| Fixture | Results (name outcome revision) | Request | Expected |
+This policy exercises the rules; it is not Dan's (Dan 2.x configures `approval`, the four publish alternatives and
+`hotfix-tested`, `model/wuji.py:7`). Scope is `lib` and parent `develop-1.0` unless a row says otherwise. Rows that
+use the lifecycle run cut, join, zone-test-pass, push-verified and close before any `result` or `evaluate`; no
+transition writes a result, so every result is an explicit `result` step.
+
+| Fixture | Results (id name outcome revision, extra) | Request | Expected |
 |---|---|---|---|
-| `zone_pass_falls_short_for_integration` | zone-test pass r1 | zone, r1; then integration, r1 | zone eligible; integration ineligible, missing `combined-test`, `agent-review` |
-| `stale_revision` | zone-test pass r1 | zone, r2 | ineligible, stale `zone-test` |
-| `failed_required_test` | zone-test pass r1, combined-test fail r1, agent-review pass r1 by adams | integration, r1 | ineligible, failed `combined-test` |
-| `later_pass_after_fail` | combined-test fail r1 at t1, pass r1 at t2, plus the rest passing | integration, r1 | eligible |
-| `different_parent_requirements` | zone-test pass r1, agent-review pass r1 by kong | integration, r1, parent `develop-1.0`; then parent `hotfix` | develop-1.0 ineligible, missing `combined-test`; hotfix eligible |
-| `unauthorized_agent_report` | agent-review pass r1 by bilby, the rest passing | integration, r1 | ineligible, missing `agent-review` |
-| `other_scope_ignored` | zone-test pass r1 in scope `docs` | zone, r1, scope `lib` | ineligible, missing `zone-test` |
-| `alternative_satisfies` | policy item `combined-test\|ccjin-proven`; ccjin-proven pass r1 | that transition, r1 | eligible |
+| `zone_pass_falls_short_for_integration` | z1 zone-test pass r1 | zone, r1; then integration, r1 | zone eligible; integration ineligible, missing `combined-test`, `agent-review` |
+| `ineligible_is_ok_exit_0` | z1 zone-test pass r1 | integration, r1 | exit 0, `ok` true, `eligible` false |
+| `stale_revision` | z1 zone-test pass r1 | zone, r2 | ineligible, stale `zone-test` |
+| `partner_moved_goes_stale` | c1 combined-test pass `B1 p:T1 q:T2`; z1, a1 passing at the same key | integration, `B1 p:T1 q:T3` | ineligible, stale `zone-test`, `combined-test`, `agent-review` |
+| `per_requirement_revision` | z1 zone-test pass r1, c1 combined-test pass `B1 p:T1`, a1 agent-review pass P1 by kong | integration, r1, `--revision-of combined-test=B1 p:T1`, `--revision-of agent-review=P1` | eligible |
+| `failed_required_test` | z1 pass r1, c1 combined-test fail r1, a1 agent-review pass r1 by adams | integration, r1 | ineligible, failed `combined-test` |
+| `later_pass_after_fail` | c1 combined-test fail r1 at t1, c2 pass r1 at t2, plus z1, a1 passing | integration, r1 | eligible |
+| `supersession_beats_timestamp` | a1 agent-review fail r1 by kong at t2; a2 agent-review pass r1 by kong at t1, supersedes a1; z1, c1 passing | integration, r1 | eligible |
+| `revoked_by_superseding_fail` | a1 agent-review pass r1 by kong; a2 fail r1 by kong supersedes a1; z1, c1 passing | integration, r1 | ineligible, failed `agent-review` |
+| `carried_forward_result` | a1 agent-review pass P1 by kong; a2 pass P2 by kong supersedes a1 | integration on agent-review alone at P2; then at P1 | P2 satisfied; P1 stale |
+| `held_until_fix_folded` | a1 agent-review held r1 by kong; z1, c1 passing at r1 and r2 | integration, r1; then a2 pass r2 supersedes a1, integration, r2 | r1 ineligible, held `agent-review`; r2 eligible |
+| `different_parent_requirements` | z1 zone-test pass r1, a1 agent-review pass r1 by kong | integration, r1, parent `develop-1.0`; then parent `hotfix` | develop-1.0 ineligible, missing `combined-test`; hotfix eligible |
+| `unauthorized_agent_report` | a1 agent-review pass r1 by bilby, z1, c1 passing | integration, r1 | ineligible, missing `agent-review` |
+| `other_scope_ignored` | z1 zone-test pass r1 in scope `docs` | zone, r1 | ineligible, missing `zone-test` |
+| `alternative_satisfies` | policy integration default `zone-test`, `combined-test\|ccjin-proven`, `agent-review`; z1 zone-test, j1 ccjin-proven, a1 agent-review by adams, all pass r1 | integration, r1 | eligible |
+| `batch_tip_and_members` | policy `land: [agent-review]`, `publish: [combined-test]`; c1 combined-test pass T at the tip; a1 agent-review pass M1 by kong; none at M2 | publish, T; land, M1; land, M2 | eligible, eligible, ineligible missing `agent-review`: the batch does not publish |
+| `either_list_hotfix` | policy `publish: [combined-test]`, `hotfix: [hotfix-tested]`; h1 hotfix-tested pass r1 | publish, r1; hotfix, r1 | publish ineligible, hotfix eligible: either suffices |
+| `withdrawn_order_still_evaluates` | z1 zone-test pass r1; the order withdrawn | zone, r1, `--order` | eligible, `state` `withdrawn` |
 | `unknown_transition_refused` | any | `release` | exit 3, `transition-unknown` |
 | `bad_policy_refused` | policy with an extra key | any | exit 3, `bad-policy` |
-| `checkpoint_push_needs_no_policy` | none | lifecycle: cut, join, zone-test-pass, push-verified on an order whose every promotion is ineligible | each exits 0; no evaluation is made |
-| `close_and_cleanup_while_promotion_blocked` | zone-test pass r1 only | zone-test-pass, push-verified, close with `removed`; then evaluate integration, r1 | closed with folder removed; integration ineligible |
-| `result_on_closed_order` | none | close the order, then `result` combined-test pass r1 | exit 0, state stays `closed`, history unchanged |
+| `checkpoint_push_needs_no_policy` | none | the lifecycle rows only, on an order whose every promotion is ineligible | each exits 0; no evaluation is made |
+| `close_and_cleanup_while_promotion_blocked` | z1 zone-test pass r1, recorded after close | the lifecycle with close `removed`; then evaluate integration, r1 | closed with folder removed; integration ineligible |
+| `result_on_closed_order` | c1 combined-test pass r1, recorded after close | the lifecycle, then the result | exit 0, state stays `closed`, history unchanged |
 
 Test cases: each fixture by name, plus `result_appended_not_replaced`, `result_changes_no_state`,
-`result_bad_outcome_refused`, `evaluate_without_order_opens_no_store`, `evaluate_unknown_order_exits_4`,
+`result_bad_outcome_refused`, `result_id_clash_refused`, `supersedes_unknown_refused`,
+`supersedes_other_name_refused`, `evaluate_without_order_opens_no_store`, `evaluate_unknown_order_exits_4`,
 `equal_time_fail_wins`, `empty_list_is_eligible`, `policy_keys_exact_match`, `evaluate_disabled_touches_no_store`.
 
 Sources: Wuji 01f8fbd52 (`crates/land/src/evidence/{decode_evidence_member,publish_for,evidence_rule}.rs` and their
 tests, `crates/land/tests/publish_zit/publish_branches.rs`; paused, untested, read as reference only, nothing
 copied that reads git); Wuji b84b9e75b `crates/land/src/evidence/{missing_names,decode_evidence_rule,
-missing_evidence}.rs` with their tests and `docs/spec/SPEC-land/10-evidence.md`; Dan 1.x b81b4abc4
-`lib/dan/landing/approval/{set_g4_stale,missing_partners_stale}.py` (a result is stale when its recorded revision or
-partner tips differ from the current ones) and `lib/dan/wujiflow/moves.py::_stale`; Dan 1.x a11064a94 and Dan 2.x
-045a36c79 `lib/dan/landing/records/evidence.py` (`add_evidence`, `record_publish_evidence`, `wuji_published`).
+missing_evidence}.rs`, `crates/wuji-types/src/land/evidence/{missing_items,item_alternatives}.rs` with their tests,
+and `docs/spec/SPEC-land/10-evidence.md`; Dan 1.x b81b4abc4 `lib/dan/landing/approval/{set_g4_stale,
+missing_partners_stale}.py` and `folders/partners_at_base.py` (Designer-Dan: nothing at that commit tests them
+directly, so these fixtures are their first tests); Dan 1.x a11064a94 and Dan 2.x 045a36c79
+`lib/dan/landing/records/evidence.py`; Dan 2.x 045a36c79 `landing/approval/{verify,retention}.py`,
+`landing/landing/unapproved.py`, `publication/gate.py`, `folders/checks.py` and Designer-Dan2x's inventory of every
+approval, publish and promote judgment (creator #728). Dan's `wujiflow/moves.py::_stale` decides only that a squash
+made on an old base is squashed again; it is not result staleness and is not a source.
 
 Kept from the sources: an item holds by any one of its names and a list needs every item, unmet items in rule order
-as written (`missing_names_tests`); a missing rule refuses and never means "none", while an empty list is the
-operator's "none" (SPEC-land 10); results bind to the exact revision (Wuji's commit-and-tree check, Dan's
-`g7_tested == integration`); an empty alternative is refused, as Wuji's init does.
+as written; a missing rule refuses and never means "none", while an empty list is the operator's "none"; results bind
+to the key the caller observed; the chain end of an approval wins over timestamps.
 
 Changed on purpose: Wuji and Dan record evidence only when it holds, once per name and commit, so a failure leaves
-nothing. Here a result carries `pass` or `fail` and may be recorded again, so a failed required test is named
-`failed`, not `missing`, and a rerun that passes supersedes it (rule 4). Wuji's own name rule (lowercase, digits and
-`-`, 1-40) is narrower than the §3 id form; every Dan and Wuji evidence name fits both.
+nothing. Here a result carries `pass`, `fail` or `held`, may be recorded again, and may supersede an earlier one, so a
+failed required test is named `failed`, a held approval `held`, and a revoked approval is a superseding `fail` rather
+than a deleted file. On equal times with no supersession, `fail` wins; Dan 2.x's `>=` (`unapproved.py:63`,
+`verify.py:111`) answers a send-back by time, and under 9b Dan records that answer as a result superseding the
+send-back instead. Dan 1.x calls a last combined run that did not pass `stale` (needs a rerun); here it is `failed`.
+Both are ineligible. Wuji's own name rule (lowercase, digits and `-`, 1-40) is narrower than the §3 id form; every
+Dan and Wuji evidence name fits both.
 
 ## 10. Provenance
 
