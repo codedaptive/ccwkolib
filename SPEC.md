@@ -61,7 +61,7 @@ Test cases: `disabled_entry_points_touch_no_store`, `disabled_needs_no_configura
 | `state` | Current lifecycle state (§4) | replaces Dan's implicit keys |
 | `history` | Ordered transitions (§4), each with time, actor and evidence | Dan `retired`, `removed_by`, `folder_removed` |
 | `evidence` | Links to results the caller verified (test run, push read-back, review) | Dan 2.x `records/`; Wuji `land/evidence` |
-| `results` | Append-only promotion results, each `{name, outcome, revision, scope, at, actor, evidence}` (§9b); absent reads as empty | Wuji evidence records; Dan `records/evidence.py` |
+| `results` | Append-only promotion results, each `{id, name, outcome, revision, scope, at, actor, evidence, supersedes}` (§9b); absent reads as empty | Wuji evidence records; Dan `records/evidence.py` |
 
 Dropped from the sources: Wuji `FolderRecord.base` and `kind` (Git and checkout), the stored `NeedRecord.gap`
 boolean (derived, §6), Dan's `v55_set`, `merge_parents`, `held` as a record key (Dan's queue policy), and the
@@ -427,8 +427,10 @@ A result is `{id, name, outcome, revision, scope, at, actor, evidence, supersede
 
 An authorized agent report (a review, a Kong check) is a result like any other; its `actor` is the agent.
 
-1. `ccwko result <id>` appends one result to the order's `results` list. Results are append-only: nothing is
-   replaced or deleted. A record with no `results` key reads as an empty list.
+1. `ccwko result <id> --result-id <rid> --name <n> --outcome pass|fail|held --revision <key> --scope <s>
+   --at <time> --actor <a> [--evidence <ref>]... [--supersedes <rid>]` appends one result to the `results` list of
+   order `<id>` (positional, as in the other ccwko commands). An unknown order exits 4. Results are append-only:
+   nothing is replaced or deleted. A record with no `results` key reads as an empty list.
 2. Recording a result changes neither state nor history, and is accepted in every state, `closed` and `withdrawn`
    included, because combined tests and reviews run after the order has closed (§4 rule 2).
 3. A blank or absent result id, time, actor, name, revision or scope is refused with `evidence-missing`; a time not
@@ -474,7 +476,9 @@ request (a caller with no store passes them all). Both use the shape above; ids 
    at another, the name is `stale`. When none counts at all, it is `missing`.
 5. An item is satisfied when any of its alternatives is `pass`. An unsatisfied item takes the first status that
    applies to any of its alternatives, in the order `failed`, `held`, `stale`, `missing`, and lists each
-   alternative's own status.
+   alternative's own status. The words are exact: an alternative's status is `pass`, `fail`, `held`, `stale` or
+   `missing`; an item's is `satisfied`, `failed`, `held`, `stale` or `missing`; the `missing`, `failed`, `held` and
+   `stale` lists hold the policy text of the unsatisfied items with that item status.
 6. `eligible` is true when every item is satisfied, so an empty list is eligible.
 7. **The validity key is the caller's.** Revision comparison is exact text, and ccwkolib does not know what the text
    means. The caller builds the key from everything the result depends on, the same way when it records the result
