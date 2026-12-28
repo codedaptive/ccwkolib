@@ -486,10 +486,9 @@ request (a caller with no store passes them all). Both use the shape above; ids 
    - Dan 1.x combined zone test of a landing set: the base commit and every partner's tree, in set order
      (`set_g4_stale.py:_evidence_changed` compares the base as a commit and partners as trees), so a base that
      moves to an equal tree, or any partner that moves, makes the result stale.
-   - Dan 2.x approval: the change's own-patch identity, so an approval survives a move that leaves the patch
-     unchanged (`approval/retention.py:33-48`, Wuji `rereview` `same_patch`). Until Wuji gives such an identity, Dan
-     keeps calling `rereview` and, on `same_patch`, records a new `pass` at the new revision that supersedes the old
-     one.
+   - Dan 2.x approval: the commit. Dan carries a verified approval to a new commit explicitly: it checks the move
+     itself (`approval/retention.py:33-48`, Wuji `rereview` `same_patch`) and records a new `pass` at the new commit
+     that supersedes the old one. No patch identity from Wuji is needed (creator #755).
    - Dan 2.x tool-check: the own-diff hash (`folders/checks.py:carry_tool_check`). Dan 2.x combined tests: the
      integration commit (`publication/gate.py:53-62`).
 8. Evaluation reads and never writes. An ineligible answer is exit 0 with `"ok": true` and `"eligible": false`.
@@ -567,6 +566,9 @@ transition writes a result, so every result is an explicit `result` step.
 | `alternative_satisfies` | policy integration default `zone-test`, `combined-test\|ccjin-proven`, `agent-review`; z1 zone-test, j1 ccjin-proven, a1 agent-review by adams, all pass r1 | integration, r1 | eligible |
 | `batch_tip_and_members` | policy `land: [agent-review]`, `publish: [combined-test]`; c1 combined-test pass T at the tip; a1 agent-review pass M1 by kong; none at M2 | publish, T; land, M1; land, M2 | eligible, eligible, ineligible missing `agent-review`: the batch does not publish |
 | `either_list_hotfix` | policy `publish: [combined-test]`, `hotfix: [hotfix-tested]`; h1 hotfix-tested pass r1 | publish, r1; hotfix, r1 | publish ineligible, hotfix eligible: either suffices |
+| `equal_time_fail_wins` | c1 combined-test pass r1 at t1, c2 combined-test fail r1 at t1, neither superseding; z1, a1 passing | integration, r1 | ineligible, failed `combined-test` |
+| `fail_at_current_after_old_pass` | c1 combined-test pass r1 at t1, c2 combined-test fail r2 at t2; z1, a1 passing at r1 and r2 | integration, r2 | ineligible, failed `combined-test` (the old pass is stale, not counted) |
+| `docs_approver_listed` | policy reporters `agent-review: [adams, kong, codeteam-land]`; a1 agent-review pass r1 by codeteam-land; z1, c1 passing | integration, r1; then the fixture policy, same results | eligible; then ineligible, missing `agent-review` |
 | `withdrawn_order_still_evaluates` | z1 zone-test pass r1; the order withdrawn | zone, r1, `--order` | eligible, `state` `withdrawn` |
 | `unknown_transition_refused` | any | `release` | exit 3, `transition-unknown` |
 | `bad_policy_refused` | policy with an extra key | any | exit 3, `bad-policy` |
@@ -577,7 +579,7 @@ transition writes a result, so every result is an explicit `result` step.
 Test cases: each fixture by name, plus `result_appended_not_replaced`, `result_changes_no_state`,
 `result_bad_outcome_refused`, `result_id_clash_refused`, `supersedes_unknown_refused`,
 `supersedes_other_name_refused`, `evaluate_without_order_opens_no_store`, `evaluate_unknown_order_exits_4`,
-`equal_time_fail_wins`, `empty_list_is_eligible`, `policy_keys_exact_match`, `evaluate_disabled_touches_no_store`.
+`empty_list_is_eligible`, `policy_keys_exact_match`, `evaluate_disabled_touches_no_store`.
 
 Sources: Wuji 01f8fbd52 (`crates/land/src/evidence/{decode_evidence_member,publish_for,evidence_rule}.rs` and their
 tests, `crates/land/tests/publish_zit/publish_branches.rs`; paused, untested, read as reference only, nothing
@@ -598,9 +600,13 @@ to the key the caller observed; the chain end of an approval wins over timestamp
 Changed on purpose: Wuji and Dan record evidence only when it holds, once per name and commit, so a failure leaves
 nothing. Here a result carries `pass`, `fail` or `held`, may be recorded again, and may supersede an earlier one, so a
 failed required test is named `failed`, a held approval `held`, and a revoked approval is a superseding `fail` rather
-than a deleted file. On equal times with no supersession, `fail` wins; Dan 2.x's `>=` (`unapproved.py:63`,
-`verify.py:111`) answers a send-back by time, and under 9b Dan records that answer as a result superseding the
-send-back instead. Dan 1.x calls a last combined run that did not pass `stale` (needs a rerun); here it is `failed`.
+than a deleted file. On equal times with no supersession, `fail` wins; Dan 2.x accepts this in place of its `>=`
+(`unapproved.py:63`, `verify.py:111`) and records an answer to a send-back as a result superseding it (creator
+#755). A malformed alternative is refused, as creator #755 confirms. Shared cases for carried approval
+(`carried_forward_result`), rework revocation (`revoked_by_superseding_fail`), a listed docs approver
+(`docs_approver_listed`), a combined failure then a pass at the same tip (`later_pass_after_fail`), a current failure
+after an old pass (`fail_at_current_after_old_pass`) and an equal-time failure (`equal_time_fail_wins`) are the ones
+Dan 2.x asked for. Dan 1.x calls a last combined run that did not pass `stale` (needs a rerun); here it is `failed`.
 Both are ineligible. Wuji's own name rule (lowercase, digits and `-`, 1-40) is narrower than the §3 id form; every
 Dan and Wuji evidence name fits both.
 
