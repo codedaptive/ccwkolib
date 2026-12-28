@@ -535,7 +535,9 @@ reporters, revisions, scope, results)` as pure functions, `record_result` as a w
 ### Shared fixtures
 
 One fixture set, `crates/ccwkolib/tests/fixtures/promotion/`, one JSON file per case holding the policy, results,
-steps and expected answers. The lib tests and both Dans' adapter tests read the same files. Every fixture asserts
+steps and expected answers. A step may carry its own results, added to those before it, and its own policy, used
+for that step only (`held_until_fix_folded`, `docs_approver_listed`). The lib tests and both Dans' adapter tests read
+the same files. Every fixture asserts
 `ok` and `eligible` separately. Policy used by the cases unless a case says otherwise:
 
 `{"transitions": {"zone": {"default": ["zone-test"]}, "integration": {"default": ["zone-test", "combined-test",
@@ -564,10 +566,10 @@ transition writes a result, so every result is an explicit `result` step.
 | `unauthorized_agent_report` | a1 agent-review pass r1 by bilby, z1, c1 passing | integration, r1 | ineligible, missing `agent-review` |
 | `other_scope_ignored` | z1 zone-test pass r1 in scope `docs` | zone, r1 | ineligible, missing `zone-test` |
 | `alternative_satisfies` | policy integration default `zone-test`, `combined-test\|ccjin-proven`, `agent-review`; z1 zone-test, j1 ccjin-proven, a1 agent-review by adams, all pass r1 | integration, r1 | eligible |
-| `batch_tip_and_members` | policy `land: [agent-review]`, `publish: [combined-test]`; c1 combined-test pass T at the tip; a1 agent-review pass M1 by kong; none at M2 | publish, T; land, M1; land, M2 | eligible, eligible, ineligible missing `agent-review`: the batch does not publish |
+| `batch_tip_and_members` | policy `land: [agent-review]`, `publish: [combined-test]`; c1 combined-test pass T at the tip; a1 agent-review pass M1 by kong; none at M2 | publish, T; land, M1; land, M2 | eligible, eligible, ineligible stale `agent-review` (a1 at M1 counts, as in `stale_revision`): the batch does not publish |
 | `either_list_hotfix` | policy `publish: [combined-test]`, `hotfix: [hotfix-tested]`; h1 hotfix-tested pass r1 | publish, r1; hotfix, r1 | publish ineligible, hotfix eligible: either suffices |
 | `equal_time_fail_wins` | c1 combined-test pass r1 at t1, c2 combined-test fail r1 at t1, neither superseding; z1, a1 passing | integration, r1 | ineligible, failed `combined-test` |
-| `fail_at_current_after_old_pass` | c1 combined-test pass r1 at t1, c2 combined-test fail r2 at t2; z1, a1 passing at r1 and r2 | integration, r2 | ineligible, failed `combined-test` (the old pass is stale, not counted) |
+| `fail_at_current_after_old_pass` | c2 combined-test fail r2 at t1, c1 combined-test pass r1 at t2; z1, a1 passing at r1 and r2 | integration, r2 | ineligible, failed `combined-test` (the r1 pass is later but at another revision, so the r2 fail decides) |
 | `docs_approver_listed` | policy reporters `agent-review: [adams, kong, codeteam-land]`; a1 agent-review pass r1 by codeteam-land; z1, c1 passing | integration, r1; then the fixture policy, same results | eligible; then ineligible, missing `agent-review` |
 | `withdrawn_order_still_evaluates` | z1 zone-test pass r1; the order withdrawn | zone, r1, `--order` | eligible, `state` `withdrawn` |
 | `unknown_transition_refused` | any | `release` | exit 3, `transition-unknown` |
