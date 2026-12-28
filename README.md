@@ -55,7 +55,7 @@ Pin the integrated source in your application's `Cargo.toml`. The crate is avail
 
 ```toml
 [dependencies]
-ccwkolib = { git = "https://github.com/codedaptive/ccwkolib", rev = "db5cb1aeaebf689d696b680f4a1c429a6d20d456" }
+ccwkolib = { git = "https://github.com/codedaptive/ccwkolib", rev = "cbd8b1ccb3a65f2b253f83ad2e60ee0e8ffed695" }
 ```
 
 ```rust
@@ -89,8 +89,9 @@ fn main() {
 - **Scope** tracks declared paths and newly discovered needs. The [scope module](crates/ccwkolib/src/scope) reports gaps to the caller.
 - **Landing sets** let related orders move together. See [membership and release rules](crates/ccwkolib/src/sets).
 - **Storage** supports in-memory and atomic-file stores. The [optional ledger example](crates/ccwkolib/examples/dark_modes) shows how a consumer can compile the integration out, leave it disabled or enable it.
+- **Promotion policy** records append-only results and evaluates caller-supplied policy against a transition, parent, scope and revision keys. `ccwko result` records a result on an order; `ccwko evaluate` can evaluate supplied results without opening a store, or include an order's results. Evaluation reports missing, failed, held and stale requirements, but runs no tests and does not enforce promotion. An ineligible evaluation still exits successfully: callers must check `eligible`, not just the exit code. See [the policy contract](SPEC.md#9b-promotion-policy) and [shared promotion fixtures](crates/ccwkolib/tests/fixtures/promotion/README.md).
 
-The [specification](SPEC.md) includes work in progress. The pinned revision above covers the lifecycle API and CLI examples. Shared promotion-policy evaluation is under development.
+The [specification](SPEC.md) includes work in progress. The pinned revision above covers the lifecycle API, CLI examples and shared promotion-policy evaluator.
 
 ## Build and contribute
 
