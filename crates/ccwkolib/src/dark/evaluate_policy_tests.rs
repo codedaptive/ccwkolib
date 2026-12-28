@@ -3,6 +3,24 @@ use crate::lifecycle::{PromotionResult, ResultOutcome};
 use crate::promotion::{AlternativeStatus, AlternativeVerdict, Evaluation, ItemStatus, ItemVerdict, Revisions};
 
 #[test]
+fn full_tie_first_in_store_order_decides() {
+    let stored = [PromotionResult {
+        id: "s1".into(), name: "review".into(), outcome: ResultOutcome::Pass,
+        revision: "r1".into(), scope: "lib".into(), at: "2026-12-25T10:00:00Z".into(),
+        actor: "adams".into(), evidence: vec![], supersedes: None,
+    }];
+    let request = EvaluationRequest {
+        transition: "zone".into(), parent: "develop-1.0".into(), scope: "lib".into(),
+        revisions: Revisions { default: "r1".into(), by_name: Default::default() },
+        policy: r#"{"transitions":{"zone":{"default":["review"]}}}"#.into(),
+        results: Some(r#"[{"id":"g1","name":"review","outcome":"pass","revision":"r1",
+            "scope":"lib","at":"2026-12-25T10:00:00Z","actor":"adams"}]"#.into()),
+    };
+    let answer = evaluate_policy(&request, &stored).unwrap();
+    assert_eq!(answer.requirements[0].alternatives[0].result.as_deref(), Some("s1"));
+}
+
+#[test]
 fn evaluate_policy_orders_refusals_and_combines_results() {
     let stored = [PromotionResult {
         id: "a1".into(), name: "review".into(), outcome: ResultOutcome::Held,

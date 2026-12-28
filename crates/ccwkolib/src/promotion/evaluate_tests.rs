@@ -82,6 +82,19 @@ fn unmet_items_listed_in_policy_order() {
 }
 
 #[test]
+fn unasked_revision_of_ignored() {
+    let results = [result("z1", "zone-test", ResultOutcome::Pass, "r1", T1)];
+    let revisions = Revisions {
+        default: "r1".into(),
+        by_name: BTreeMap::from([("combined-test".into(), "B1".into())]),
+    };
+    let answer = evaluate(&owned(&["zone-test"]), &BTreeMap::new(), &revisions, "lib", &results);
+    assert_eq!(answer, at_r1(&["zone-test"], &results));
+    assert!(answer.eligible);
+    assert_eq!(answer.requirements[0].alternatives, [verdict("zone-test", "r1", AlternativeStatus::Pass, Some("z1"))]);
+}
+
+#[test]
 fn each_name_judged_at_its_own_revision() {
     let results = [
         result("z1", "zone-test", ResultOutcome::Pass, "r1", T1),

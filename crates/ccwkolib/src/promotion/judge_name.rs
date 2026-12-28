@@ -23,6 +23,7 @@ pub(crate) fn judge_name(
     };
     let deciding = counting
         .iter()
+        .rev()
         .filter(|result| result.revision == revision && !superseded(result))
         .max_by_key(|result| (result.at.as_str(), outcome_rank(result.outcome)));
     AlternativeVerdict {

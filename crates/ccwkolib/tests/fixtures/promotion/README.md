@@ -48,7 +48,7 @@ Evaluate expected entries contain `exit_code` and an `answer` with `ok`, `eligib
 
 Rows without an order pass file `results` plus any step-level results as `--results`, with no `--order`. `withdrawn_order_still_evaluates` and `close_and_cleanup_while_promotion_blocked` record results by result steps and evaluate with `--order wo-promo`. `checkpoint_push_needs_no_policy` and `result_on_closed_order` also use an order but do not evaluate. Operation names new beside `cases/` are `zone-test-pass`, `push-verified`, `withdraw`, `result`, and `evaluate`.
 
-`carried_forward_result` uses agent-review alone for the integration default. `alternative_satisfies` replaces combined-test with `combined-test|ccjin-proven`. The batch and hotfix fixtures use their listed transition policies. These keep the default reporters. `docs_approver_listed`'s file policy lists `agent-review: [adams, kong, codeteam-land]`, and its second step replaces it with the default policy. In `batch_tip_and_members`, the land M2 answer is stale under §9b rule 4, even though the spec table says missing.
+`carried_forward_result` uses agent-review alone for the integration default. `alternative_satisfies` replaces combined-test with `combined-test|ccjin-proven`. The batch and hotfix fixtures use their listed transition policies. These keep the default reporters. `docs_approver_listed`'s file policy lists `agent-review: [adams, kong, codeteam-land]`, and its second step replaces it with the default policy. In `batch_tip_and_members`, the land M2 answer is stale under §9b rule 4.
 
 ## Fixtures
 

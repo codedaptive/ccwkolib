@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use serde_json::{Map, Value};
 
 use super::{strict_json, Policy, TransitionPolicy};
-use crate::lifecycle::Refusal;
+use crate::lifecycle::{check_id, Refusal};
 
 pub fn decode_policy(text: &str) -> Result<Policy, Refusal> {
     read_policy(text).map_err(|reason| Refusal {
@@ -16,14 +16,21 @@ fn read_policy(text: &str) -> Result<Policy, String> {
     let value = strict_json(text)?;
     let fields = known_fields(&value, "policy", &["transitions", "reporters"])?;
     let transitions = required(fields, "policy", "transitions")?;
-    let reporters = fields
-        .get("reporters")
-        .map(|value| read_entries(value, "reporters", read_texts))
-        .transpose()?;
+    let reporters = fields.get("reporters").map(read_reporters).transpose()?;
     Ok(Policy {
         transitions: read_entries(transitions, "transitions", read_transition)?,
         reporters: reporters.unwrap_or_default(),
     })
+}
+
+fn read_reporters(value: &Value) -> Result<BTreeMap<String, Vec<String>>, String> {
+    let reporters = read_entries(value, "reporters", read_texts)?;
+    for key in reporters.keys() {
+        require_id(key, || {
+            format!("reporters has the key {key:?} outside the id form")
+        })?;
+    }
+    Ok(reporters)
 }
 
 fn read_transition(value: &Value, path: &str) -> Result<TransitionPolicy, String> {
@@ -49,14 +56,18 @@ fn read_parents(value: &Value, path: &str) -> Result<BTreeMap<String, Vec<String
 
 fn read_items(value: &Value, path: &str) -> Result<Vec<String>, String> {
     let items = read_texts(value, path)?;
-    let has_empty_name = |item: &String| item.split('|').any(|name| name.trim().is_empty());
-    match items.iter().position(has_empty_name) {
-        Some(index) => Err(format!(
-            "{path}[{index}] has an empty alternative: {:?}",
-            items[index]
-        )),
-        None => Ok(items),
+    for (index, item) in items.iter().enumerate() {
+        for name in item.split('|') {
+            require_id(name, || {
+                format!("{path}[{index}] has the alternative {name:?} outside the id form in {item:?}")
+            })?;
+        }
     }
+    Ok(items)
+}
+
+fn require_id(name: &str, place: impl FnOnce() -> String) -> Result<(), String> {
+    check_id(name).map_err(|refusal| format!("{}: {}", place(), refusal.reason))
 }
 
 fn read_texts(value: &Value, path: &str) -> Result<Vec<String>, String> {

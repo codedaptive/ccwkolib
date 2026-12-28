@@ -16,6 +16,18 @@ pub(super) fn superseding(id: &str, result: PromotionResult) -> PromotionResult 
 }
 
 #[test]
+fn full_tie_first_in_store_order_decides() {
+    for (first, second) in [("s1", "s2"), ("s2", "s1")] {
+        let results = [
+            result(first, "review", ResultOutcome::Pass, "r1", T1),
+            result(second, "review", ResultOutcome::Pass, "r1", T1),
+        ];
+        let verdict = judge_name("review", &BTreeMap::new(), "r1", "lib", &results);
+        assert_eq!(verdict.result.as_deref(), Some(first), "{first} before {second}");
+    }
+}
+
+#[test]
 fn judge_name_applies_supersession_then_revision_then_time() {
     use ResultOutcome::{Fail, Held, Pass};
     let review = |id: &str, outcome, revision: &str, at: &str| result(id, "agent-review", outcome, revision, at);
