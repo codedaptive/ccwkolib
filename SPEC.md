@@ -17,8 +17,8 @@ Sections marked **OPEN** wait on a ruling. Everything else is decided by this dr
 
 | Owner | Owns | Never in ccwkolib |
 |---|---|---|
-| ccwkolib | Work-order identity, record, lifecycle state and history, scope and gaps, partners as data, landing-set membership, evidence links, the store contract | |
-| Dan 1.x / 2.x | Scheduling, people, whether to combine work, cut/join/close execution, zone tests, push and read-back, squash, land, publish, hotfix, promote, findings and reviews | Policy, workflow execution |
+| ccwkolib | Work-order identity, record, lifecycle state and history, scope and gaps, partners as data, landing-set membership, evidence links, result records, promotion eligibility against a given policy (§9b), the store contract | |
+| Dan 1.x / 2.x, Duan | Scheduling, people, whether to combine work, cut/join/close execution, zone tests, push and read-back, squash, land, publish, hotfix, promote, findings and reviews, the repository policy text, and whether to act on an eligibility answer | Enforcement, workflow execution |
 | Wuji | Checkouts, sparse paths, ancestry and reachability, save, conflicts, joins, push, op log, undo, repository recovery | Git types (`Oid`), ref names, trailers, sparse-checkout rules |
 | Jin / Ting | Test selection, code intelligence | Receipts, covers, overlap queries |
 
@@ -333,8 +333,8 @@ Both Dans call `ccwko` the way they call `ccwuji` today (Dan 1.x `lib/dan/adapte
 both confirm this is enough.
 
 `ccwko` accepts `--store <folder>` and `--json`; it emits JSON even without `--json`. It implements `cut`, `join`,
-`zone-test-pass`, `push-verified`, `close`, `withdraw`, `need`, `fail-landing`, `show`, `list`, `failures`, `set-name`
-and `set-end`. `set-name` takes repeated `--member <group>/<work_order>` arguments and `--at`; `set-end` takes `--at`.
+`zone-test-pass`, `push-verified`, `close`, `withdraw`, `need`, `fail-landing`, `show`, `list`, `failures`, `set-name`,
+`set-end`, `result` and `evaluate` (the last two in §9b). `set-name` takes repeated `--member <group>/<work_order>` arguments and `--at`; `set-end` takes `--at`.
 `list --set <name>` reads a set with its members' records, and `join --set <name>` names the set for the join.
 The library provides the read, list, set-member and failure ledger calls that the command maps.
 
@@ -359,7 +359,8 @@ The library provides the read, list, set-member and failure ledger calls that th
    `missing-goal-or-done`, `attempt-unknown`, `attempt-other-group`, `attempt-still-open`, `bad-path`, `no-paths`, `set-too-small`,
    `group-in-other-set`, `evidence-missing` (a required evidence field, time or actor is blank or absent),
 `store-not-named` (enabled with no store named), `bad-time` (a reported time not in the §3 form), `bad-id` (an id outside the §3 form), `id-clash` (an id equal to
-a stored one ignoring case), `set-ended`, `set-mismatch` (§8 rule 5), `set-open` (§8 rule 3). A new rule adds a new id and never renames one.
+a stored one ignoring case), `set-ended`, `set-mismatch` (§8 rule 5), `set-open` (§8 rule 3), `bad-outcome`, `bad-policy`, `bad-results`,
+`transition-unknown` (§9b). A new rule adds a new id and never renames one.
 2. **Bulk read.** One `list` call returns every open work order with its state, partners, last outcomes and gaps;
    `list --set <name>` returns that landing set whole, members with their records, and exits 4 if it was never
    named. A member whose work order the store does not hold yet (a set may be named before its members are cut), or
@@ -387,6 +388,143 @@ binding, and a binding would sit on the same crate.
 Test cases: `refused_transition_exits_nonzero_with_rule`, `refused_transition_leaves_record`,
 `list_returns_all_open_in_one_call`, `list_includes_partners_outcomes_and_gaps`, `show_unknown_id_refused`,
 `join_records_event_without_vcs`.
+
+## 9b. Promotion policy
+
+ccwkolib answers one question: does this revision, in this scope, have the results the repository's policy requires
+for this transition from this parent? It answers yes or no and names each requirement that is missing, failed or
+stale. It runs no test, reads no repository, and blocks nothing. The caller decides what to do with the answer.
+(Bob approved shared promotion policy, creator #673/#674, moot bf2263f5-ddd2-422b-9e7b-19e89ddd6434.)
+
+A promotion transition is caller text (for example `zone`, `integration`, `develop-1.0`, `main`), separate from the
+§4 lifecycle. No §4 transition reads a policy or a result. So `zone_test_pass`, `push_verified` and `close` behave
+exactly as in §4 whatever an evaluation says: an order closes and its folder goes right after its verified zone push
+even when every later promotion is blocked, and an ordinary remote checkpoint push is not a promotion and never asks.
+
+### Results
+
+A result is `{name, outcome, revision, scope, at, actor, evidence}`: `name` is the requirement it answers (§3 id
+form), `outcome` is `pass` or `fail` (anything else is `bad-outcome`), `revision` and `scope` are opaque nonblank
+text the caller observed, `at` and `actor` follow §3, and `evidence` is the list of outcome references, as on a
+history entry. An authorized agent report (a review, a Kong check) is a result like any other; its `actor` is the
+agent.
+
+1. `ccwko result <id>` appends one result to the order's `results` list. Results are append-only: a later result
+   never replaces an earlier one; evaluation picks (rule 4 below). A record with no `results` key reads as an empty
+   list.
+2. Recording a result changes neither state nor history, and is accepted in every state, `closed` and `withdrawn`
+   included, because combined tests and reviews run after the order has closed (§4 rule 2).
+3. A result whose time, actor, name, revision or scope is blank or malformed is refused with the §3 rule
+   (`bad-time`, `evidence-missing`, `bad-id`), record unchanged.
+
+### Policy
+
+The caller passes the repository's policy as JSON. ccwkolib never stores it. Shape:
+
+```json
+{"transitions": {"<transition>": {"default": ["<item>", ...], "parents": {"<parent>": ["<item>", ...]}}},
+ "reporters": {"<name>": ["<actor>", ...]}}
+```
+
+- An item is one requirement name, or names joined by `|` of which any one suffices (Wuji `item_alternatives`).
+- For a transition, the item list is `parents[<parent>]` when that key is present, else `default`. Keys match
+  exactly: no case folding and no ref-name normalisation (Wuji `publish_for`).
+- An empty item list requires nothing. That is the operator's choice.
+- `reporters` limits who may answer a name. A result from an actor not listed for its name is not counted. A name
+  with no `reporters` entry accepts any actor.
+- Unknown or repeated keys, a non-array list, a non-string, empty or blank item, an empty alternative (`a||b`, `|a`)
+  or an empty parent key are `bad-policy`, with the reason naming the key. `transitions` is required; `parents`
+  and `reporters` are optional. The decoder follows Wuji's `decode_evidence_member` exact-keys rule.
+- A transition the policy does not name is refused with `transition-unknown`. It is never read as "require nothing".
+
+### Evaluation
+
+Input: transition, parent, revision, scope, the policy, and results. Results come from the named order's `results`
+in the store, plus any results the caller passes in the request (a caller with no store passes them all). Both use
+the shape above.
+
+4. For each name, only results with that exact name and scope, from an allowed reporter, count. Among them, the
+   results whose revision equals the evaluated revision decide: the latest by `at` (text order, §3) gives `pass` or
+   `fail`; on equal `at`, `fail` wins. When none is at this revision but some are at another, the name is `stale`.
+   When none counts at all, it is `missing`.
+5. An item is satisfied when any of its alternatives is `pass`. An unsatisfied item takes the first status that
+   applies to any of its alternatives, in the order `failed`, `stale`, `missing`, and lists each alternative's own
+   status.
+6. `eligible` is true when every item is satisfied, so an empty list is eligible.
+7. Revision comparison is exact text. A caller that wants a result to survive a rebase with identical content passes
+   tree ids, as Dan 1.x does (`set_g4_stale.py::_evidence_changed` compares `^{tree}`); one that wants exact commits
+   passes commit ids. ccwkolib does not know the difference.
+8. Evaluation reads and never writes. An ineligible answer is still exit 0 with `"ok": true`.
+
+`ccwko evaluate --transition <t> --parent <p> --revision <r> --scope <s> --policy <file> [--order <id>]
+[--results <file>]`. `--results` is a JSON array of results; a malformed one is `bad-results`. Without `--order`
+the store is not opened, so `evaluate` works without a store. With `--order`, an unknown id exits 4 and a missing
+store exits 5 (§9a rule 5). Answer:
+
+```json
+{"ok": true, "eligible": false, "transition": "integration", "parent": "develop-1.0", "revision": "r2",
+ "scope": "lib",
+ "requirements": [
+   {"requirement": "zone-test", "status": "satisfied", "alternatives": [{"name": "zone-test", "status": "pass"}]},
+   {"requirement": "combined-test|ccjin-proven", "status": "stale",
+    "alternatives": [{"name": "combined-test", "status": "stale"}, {"name": "ccjin-proven", "status": "missing"}]}],
+ "missing": [], "failed": [], "stale": ["combined-test|ccjin-proven"]}
+```
+
+`requirements` keeps policy order. `missing`, `failed` and `stale` list the unsatisfied items by their policy text,
+in policy order.
+
+The library provides `decode_policy`, `requirements_for(policy, transition, parent)`, `evaluate(requirements,
+reporters, revision, scope, results)` as pure functions, `record_result` as a work-order change, and
+`ledger_result` and `ledger_evaluate` over the store, disabled without store access when off (§2).
+
+### Shared fixtures
+
+One fixture set, `crates/ccwkolib/tests/fixtures/promotion/`, one JSON file per case holding the policy, results,
+request and expected answer. The lib tests and both Dans' adapter tests read the same files. Policy used by the cases
+unless a case says otherwise:
+
+`{"transitions": {"zone": {"default": ["zone-test"]}, "integration": {"default": ["zone-test", "combined-test",
+"agent-review"], "parents": {"hotfix": ["zone-test", "agent-review"]}}}, "reporters": {"agent-review": ["adams",
+"kong"]}}`
+
+| Fixture | Results (name outcome revision) | Request | Expected |
+|---|---|---|---|
+| `zone_pass_falls_short_for_integration` | zone-test pass r1 | zone, r1; then integration, r1 | zone eligible; integration ineligible, missing `combined-test`, `agent-review` |
+| `stale_revision` | zone-test pass r1 | zone, r2 | ineligible, stale `zone-test` |
+| `failed_required_test` | zone-test pass r1, combined-test fail r1, agent-review pass r1 by adams | integration, r1 | ineligible, failed `combined-test` |
+| `later_pass_after_fail` | combined-test fail r1 at t1, pass r1 at t2, plus the rest passing | integration, r1 | eligible |
+| `different_parent_requirements` | zone-test pass r1, agent-review pass r1 by kong | integration, r1, parent `develop-1.0`; then parent `hotfix` | develop-1.0 ineligible, missing `combined-test`; hotfix eligible |
+| `unauthorized_agent_report` | agent-review pass r1 by bilby, the rest passing | integration, r1 | ineligible, missing `agent-review` |
+| `other_scope_ignored` | zone-test pass r1 in scope `docs` | zone, r1, scope `lib` | ineligible, missing `zone-test` |
+| `alternative_satisfies` | policy item `combined-test\|ccjin-proven`; ccjin-proven pass r1 | that transition, r1 | eligible |
+| `unknown_transition_refused` | any | `release` | exit 3, `transition-unknown` |
+| `bad_policy_refused` | policy with an extra key | any | exit 3, `bad-policy` |
+| `checkpoint_push_needs_no_policy` | none | lifecycle: cut, join, zone-test-pass, push-verified on an order whose every promotion is ineligible | each exits 0; no evaluation is made |
+| `close_and_cleanup_while_promotion_blocked` | zone-test pass r1 only | zone-test-pass, push-verified, close with `removed`; then evaluate integration, r1 | closed with folder removed; integration ineligible |
+| `result_on_closed_order` | none | close the order, then `result` combined-test pass r1 | exit 0, state stays `closed`, history unchanged |
+
+Test cases: each fixture by name, plus `result_appended_not_replaced`, `result_changes_no_state`,
+`result_bad_outcome_refused`, `evaluate_without_order_opens_no_store`, `evaluate_unknown_order_exits_4`,
+`equal_time_fail_wins`, `empty_list_is_eligible`, `policy_keys_exact_match`, `evaluate_disabled_touches_no_store`.
+
+Sources: Wuji 01f8fbd52 (`crates/land/src/evidence/{decode_evidence_member,publish_for,evidence_rule}.rs` and their
+tests, `crates/land/tests/publish_zit/publish_branches.rs`; paused, untested, read as reference only, nothing
+copied that reads git); Wuji b84b9e75b `crates/land/src/evidence/{missing_names,decode_evidence_rule,
+missing_evidence}.rs` with their tests and `docs/spec/SPEC-land/10-evidence.md`; Dan 1.x b81b4abc4
+`lib/dan/landing/approval/{set_g4_stale,missing_partners_stale}.py` (a result is stale when its recorded revision or
+partner tips differ from the current ones) and `lib/dan/wujiflow/moves.py::_stale`; Dan 1.x a11064a94 and Dan 2.x
+045a36c79 `lib/dan/landing/records/evidence.py` (`add_evidence`, `record_publish_evidence`, `wuji_published`).
+
+Kept from the sources: an item holds by any one of its names and a list needs every item, unmet items in rule order
+as written (`missing_names_tests`); a missing rule refuses and never means "none", while an empty list is the
+operator's "none" (SPEC-land 10); results bind to the exact revision (Wuji's commit-and-tree check, Dan's
+`g7_tested == integration`); an empty alternative is refused, as Wuji's init does.
+
+Changed on purpose: Wuji and Dan record evidence only when it holds, once per name and commit, so a failure leaves
+nothing. Here a result carries `pass` or `fail` and may be recorded again, so a failed required test is named
+`failed`, not `missing`, and a rerun that passes supersedes it (rule 4). Wuji's own name rule (lowercase, digits and
+`-`, 1-40) is narrower than the §3 id form; every Dan and Wuji evidence name fits both.
 
 ## 10. Provenance
 
