@@ -1,3 +1,5 @@
+<img src="docs/assets/ccwkolib-hero.png" alt="Code Chi ccwkolib. Track each work order." width="100%">
+
 <div align="center">
 
 # Code Chi work-order library (ccwkolib)
