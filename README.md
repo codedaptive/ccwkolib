@@ -1,9 +1,118 @@
-# ccwkolib
+<div align="center">
 
-Shared work-order state and lifecycle for Dan 1.x and Dan 2.x. Other tools are intended to opt in at build time and enable awareness through configuration.
+# Code Chi work-order library (ccwkolib)
 
-The current Rust library provides work-order records and lifecycle transitions, scope and gap operations, landing sets, and a dark-by-default ledger interface over a store. It includes in-memory and atomic-file stores. An isolated `dark_modes` example demonstrates the compiled-out, off and enabled paths using the in-memory store. Language-neutral fixtures and their source mapping are in `crates/ccwkolib/tests/`; the fixture driver runs applicable cases and accounts for the remaining cases under named skip rules.
+**Keep one record of what changed, what passed and what reached the remote.**
 
-The `ccwko` command exposes work-order transitions and reads as JSON. For example, `ccwko list --store <folder> --json` lists open orders; reads require an existing store, while the first valid cut can create one. Set operations include `set-name`, `set-end`, `list --set <name>` and `join --set <name>`.
+[![Rust edition](https://img.shields.io/badge/Rust-2021-934b32)](crates/ccwkolib/Cargo.toml)
+[![License](https://img.shields.io/badge/license-MIT-success)](LICENSE.md)
+[Specification](SPEC.md) · [Rust API](crates/ccwkolib/src/lib.rs) · [JSON CLI](crates/ccwko) · [Shared fixtures](crates/ccwkolib/tests/fixtures/README.md)
 
-See [SPEC.md](SPEC.md) for the store contract and the remaining specified behaviour.
+</div>
+
+A worker finishes a change and its local tests pass. Has the change reached the parent branch? Did the tests cover the revision that landed? Has anyone checked what the remote actually holds?
+
+`ccwkolib` records those answers separately. Rust applications can call the library directly. Python programs and shell scripts can use **`ccwko`**, the JSON command-line client. Both use the same lifecycle rules.
+
+## Try the CLI
+
+From the repository root, use a stable Rust toolchain and a POSIX shell. The example puts its records in a fresh temporary directory and leaves your repository untouched apart from Cargo build output.
+
+```sh
+cargo build --locked -p ccwko
+store=$(mktemp -d)
+target/debug/ccwko cut parser-17 --store "$store" --json \
+  --group parser --goal "Handle an empty input" \
+  --done-when "The empty-input regression passes" \
+  --actor developer --at 2026-12-27T10:00:00Z
+target/debug/ccwko show parser-17 --store "$store" --json
+target/debug/ccwko list --store "$store" --json
+```
+
+`cut` creates the order. `show` returns its record, and `list` includes it among the open orders. A read requires an existing store. The first valid creation can initialize one.
+
+A caller that tries to record a verified push immediately after creation gets a refusal. The record stays unchanged. See the [CLI transition tests](crates/ccwko/tests/cli_transitions.rs) for the JSON response and exit-code checks.
+
+## What closes a work order?
+
+A **zone** is the parent area where a team integrates a change. A work order ends there. Promotion of the parent to a wider release branch is a separate decision.
+
+| Recorded state | What the caller has established |
+| --- | --- |
+| `cut` | The order has a goal and a completion condition. |
+| `joined` | The change has landed in its parent. |
+| `zone_tested` | Tests passed against the joined revision. |
+| `pushed` | The revision read back from the remote matches the one pushed. |
+| `closed` | The caller reported cleanup, including anything that prevented removal. |
+
+An order can also be withdrawn before zone testing. Repeating a close or withdrawal preserves the original event. This lets an interrupted caller retry without duplicating history.
+
+The caller runs tests, performs Git operations and removes the checkout. The library checks the supplied records and decides whether a transition is valid. It cannot independently verify a remote or run a test suite.
+
+## Use the Rust library
+
+Pin the integrated source in your application's `Cargo.toml`. The crate is available through Git and isn't published on crates.io.
+
+```toml
+[dependencies]
+ccwkolib = { git = "https://github.com/codedaptive/ccwkolib", rev = "db5cb1aeaebf689d696b680f4a1c429a6d20d456" }
+```
+
+```rust
+use ccwkolib::{cut, CutRequest, Report};
+
+fn main() {
+    let request = CutRequest {
+        id: "parser-17".into(),
+        group: "parser".into(),
+        parent: None,
+        attempt_of: None,
+        goal: Some("Handle an empty input".into()),
+        done_when: Some("The empty-input regression passes".into()),
+        declared_paths: vec!["src/parser.rs".into()],
+        partners: None,
+        folder: None,
+    };
+    let report = Report {
+        actor: "developer".into(),
+        at: "2026-12-27T10:00:00Z".into(),
+        evidence: vec![],
+    };
+    let order = cut(&[], request, report).unwrap();
+    assert_eq!(order.id, "parser-17");
+}
+```
+
+## Choose the pieces you need
+
+- **Lifecycle** records transitions, failed landings and retries. Start with [the state model](crates/ccwkolib/src/lifecycle).
+- **Scope** tracks declared paths and newly discovered needs. The [scope module](crates/ccwkolib/src/scope) reports gaps to the caller.
+- **Landing sets** let related orders move together. See [membership and release rules](crates/ccwkolib/src/sets).
+- **Storage** supports in-memory and atomic-file stores. The [optional ledger example](crates/ccwkolib/examples/dark_modes) shows how a consumer can compile the integration out, leave it disabled or enable it.
+
+The [specification](SPEC.md) includes work in progress. The pinned revision above covers the lifecycle API and CLI examples. Shared promotion-policy evaluation is under development.
+
+## Build and contribute
+
+```sh
+cargo fetch --locked
+make test GROUP=all
+make check
+make clean
+```
+
+The Make checks use the local Cargo cache. For an individual tier, use `make test GROUP=unit` or `make test GROUP=integration`. The optional `make tingclean` removes Ting indexes separately.
+
+For a change to a transition, include the starting state, the supplied evidence and the expected result. Add a [shared fixture](crates/ccwkolib/tests/fixtures) when multiple clients need to agree on the answer.
+
+## The Code Chi family
+
+| Library | Use it for |
+| --- | --- |
+| [ccvcslib](https://github.com/codedaptive/ccvcslib) | Reading and writing version-control data |
+| [ccsrvlib](https://github.com/codedaptive/ccsrvlib) | Server and database infrastructure |
+| [ccutillib](https://github.com/codedaptive/ccutillib) | Installation descriptors and platform selection |
+
+## License
+
+Copyright © 2026 Codedaptive. Distributed under the [MIT License](LICENSE.md).
