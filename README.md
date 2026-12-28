@@ -49,6 +49,8 @@ target/debug/ccwko evaluate --store "$store" --json --order parser-17 \
 
 The evaluation returns `"ok": true`, `"eligible": true` and a `satisfied` verdict for `zone-test`. It reports the order's state as `cut`: recording and evaluating a result do not advance its lifecycle. An ineligible evaluation also exits successfully, so callers must check `eligible`.
 
+Policy requirement alternatives and reporter keys must use the [§3 ID form](SPEC.md#3-the-work-order-record); whitespace is not trimmed, so an alternative such as `zone-test| review` is refused as `bad-policy`. When deciding results tie on both time and outcome, the first stored result wins; request-supplied results follow stored results in their supplied order.
+
 ## What closes a work order?
 
 A **zone** is the parent area where a team integrates a change. A work order ends there. Promotion of the parent to a wider release branch is a separate decision.
