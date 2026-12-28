@@ -33,6 +33,22 @@ target/debug/ccwko list --store "$store" --json
 
 A caller that tries to record a verified push immediately after creation gets a refusal. The record stays unchanged. See the [CLI transition tests](crates/ccwko/tests/cli_transitions.rs) for the JSON response and exit-code checks.
 
+### Evaluate promotion eligibility
+
+Continuing with the order and `$store` above, record a result and evaluate it against a small caller-supplied policy:
+
+```sh
+printf '%s\n' '{"transitions":{"zone":{"default":["zone-test"]}}}' > "$store-policy.json"
+target/debug/ccwko result parser-17 --store "$store" --json \
+  --result-id test-1 --name zone-test --outcome pass \
+  --revision r1 --scope parser --at 2026-12-27T10:01:00Z --actor developer
+target/debug/ccwko evaluate --store "$store" --json --order parser-17 \
+  --transition zone --parent develop-1.0 --revision r1 --scope parser \
+  --policy "$store-policy.json"
+```
+
+The evaluation returns `"ok": true`, `"eligible": true` and a `satisfied` verdict for `zone-test`. It reports the order's state as `cut`: recording and evaluating a result do not advance its lifecycle. An ineligible evaluation also exits successfully, so callers must check `eligible`.
+
 ## What closes a work order?
 
 A **zone** is the parent area where a team integrates a change. A work order ends there. Promotion of the parent to a wider release branch is a separate decision.
