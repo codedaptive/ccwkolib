@@ -54,6 +54,28 @@ fn usage_errors_are_refused() {
         assert_eq!(reply.body["error"], "usage", "{args:?}");
         assert!(reply.body["reason"].is_string(), "{args:?}");
     }
+    let evaluate = words(&["evaluate", "--transition", "zone", "--parent", "main", "--revision", "r1",
+        "--scope", "lib", "--policy", "p"]);
+    for flag in ["--transition", "--parent", "--revision", "--scope", "--policy"] {
+        let mut args = evaluate.clone();
+        let index = args.iter().position(|word| word == flag).unwrap();
+        args.drain(index..index + 2);
+        let reply = parse_args(&args).unwrap_err();
+        assert_eq!(reply.code, 2, "missing {flag}");
+        assert!(reply.body["reason"].as_str().unwrap().contains(flag), "missing {flag}");
+    }
+    let extras: &[&[&str]] = &[
+        &["some-id"], &["--at", "t"], &["--actor", "dan"], &["--evidence", "log"],
+        &["--revision-of", "x"], &["--revision-of", " =r"], &["--revision-of", "x= "],
+        &["--revision-of", "x=r1", "--revision-of", "x=r2"],
+    ];
+    for extra in extras {
+        let mut args = evaluate.clone();
+        args.extend(words(extra));
+        let reply = parse_args(&args).unwrap_err();
+        assert_eq!(reply.code, 2, "evaluate {extra:?}");
+        assert_eq!(reply.body["error"], "usage", "evaluate {extra:?}");
+    }
 }
 
 #[test]
@@ -135,6 +157,41 @@ fn each_command_parses_its_flags() {
         (
             &["fail-landing", "a", "--detail", "conflict"],
             Action::FailLanding { id: id(), detail: "conflict".into(), report: blank() },
+        ),
+        (
+            &["result", "a", "--result-id", "z2", "--name", "zone-test", "--outcome", "pass",
+              "--revision", "r2", "--scope", "lib", "--supersedes", "z1", "--at", "t",
+              "--actor", "dan", "--evidence", "log", "--evidence", "report"],
+            Action::Result {
+                id: id(), result_id: "z2".into(), name: "zone-test".into(), outcome: "pass".into(),
+                revision: "r2".into(), scope: "lib".into(), supersedes: Some("z1".into()),
+                report: Report { at: "t".into(), actor: "dan".into(), evidence: words(&["log", "report"]) },
+            },
+        ),
+        (
+            &["result", "a", "--outcome", "passed"],
+            Action::Result {
+                id: id(), result_id: String::new(), name: String::new(), outcome: "passed".into(),
+                revision: String::new(), scope: String::new(), supersedes: None, report: blank(),
+            },
+        ),
+        (
+            &["evaluate", "--transition", "zone", "--parent", "main", "--revision", "r1",
+              "--scope", "lib", "--policy", "p"],
+            Action::Evaluate {
+                transition: "zone".into(), parent: "main".into(), revision: "r1".into(), scope: "lib".into(),
+                policy: "p".into(), revision_of: vec![], order: None, results: None,
+            },
+        ),
+        (
+            &["evaluate", "--transition", "zone", "--parent", "main", "--revision", "r1",
+              "--scope", "lib", "--policy", "p", "--order", "a", "--results", "file",
+              "--revision-of", "zone-test=r2=x", "--revision-of", "review=r3"],
+            Action::Evaluate {
+                transition: "zone".into(), parent: "main".into(), revision: "r1".into(), scope: "lib".into(),
+                policy: "p".into(), order: Some(id()), results: Some("file".into()),
+                revision_of: vec![("zone-test".into(), "r2=x".into()), ("review".into(), "r3".into())],
+            },
         ),
         (&["show", "a"], Action::Show { id: id() }),
         (&["list"], Action::List),

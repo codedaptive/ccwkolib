@@ -13,6 +13,6 @@ pub fn scope_record(value: &Value) -> WorkOrder {
             at: "2025-12-02T00:00:00Z".into(), path, actor: "fixture".into(),
         }).collect(),
         partners: vec![], folder: value["folder"].as_str().map(str::to_owned),
-        state: State::Cut, history: vec![], evidence: vec![],
+        state: State::Cut, history: vec![], evidence: vec![], results: vec![],
     }
 }

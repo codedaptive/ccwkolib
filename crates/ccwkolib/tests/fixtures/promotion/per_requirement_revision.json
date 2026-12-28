@@ -1,0 +1,137 @@
+{
+  "name": "per_requirement_revision",
+  "spec": "SPEC §9b",
+  "policy": {
+    "transitions": {
+      "zone": {
+        "default": [
+          "zone-test"
+        ]
+      },
+      "integration": {
+        "default": [
+          "zone-test",
+          "combined-test",
+          "agent-review"
+        ],
+        "parents": {
+          "hotfix": [
+            "zone-test",
+            "agent-review"
+          ]
+        }
+      }
+    },
+    "reporters": {
+      "agent-review": [
+        "adams",
+        "kong"
+      ]
+    }
+  },
+  "results": [
+    {
+      "id": "z1",
+      "name": "zone-test",
+      "outcome": "pass",
+      "revision": "r1",
+      "scope": "lib",
+      "at": "2026-12-26T10:00:00Z",
+      "actor": "dan",
+      "evidence": [
+        "fixture-evidence"
+      ]
+    },
+    {
+      "id": "c1",
+      "name": "combined-test",
+      "outcome": "pass",
+      "revision": "B1 p:T1",
+      "scope": "lib",
+      "at": "2026-12-26T10:00:00Z",
+      "actor": "dan",
+      "evidence": [
+        "fixture-evidence"
+      ]
+    },
+    {
+      "id": "a1",
+      "name": "agent-review",
+      "outcome": "pass",
+      "revision": "P1",
+      "scope": "lib",
+      "at": "2026-12-26T10:00:00Z",
+      "actor": "kong",
+      "evidence": [
+        "fixture-evidence"
+      ]
+    }
+  ],
+  "request": [
+    {
+      "operation": "evaluate",
+      "transition": "integration",
+      "parent": "develop-1.0",
+      "revision": "r1",
+      "scope": "lib",
+      "revision_of": {
+        "combined-test": "B1 p:T1",
+        "agent-review": "P1"
+      }
+    }
+  ],
+  "expected": [
+    {
+      "exit_code": 0,
+      "answer": {
+        "ok": true,
+        "eligible": true,
+        "transition": "integration",
+        "parent": "develop-1.0",
+        "scope": "lib",
+        "requirements": [
+          {
+            "requirement": "zone-test",
+            "status": "satisfied",
+            "alternatives": [
+              {
+                "name": "zone-test",
+                "revision": "r1",
+                "status": "pass",
+                "result": "z1"
+              }
+            ]
+          },
+          {
+            "requirement": "combined-test",
+            "status": "satisfied",
+            "alternatives": [
+              {
+                "name": "combined-test",
+                "revision": "B1 p:T1",
+                "status": "pass",
+                "result": "c1"
+              }
+            ]
+          },
+          {
+            "requirement": "agent-review",
+            "status": "satisfied",
+            "alternatives": [
+              {
+                "name": "agent-review",
+                "revision": "P1",
+                "status": "pass",
+                "result": "a1"
+              }
+            ]
+          }
+        ],
+        "missing": [],
+        "failed": [],
+        "held": [],
+        "stale": []
+      }
+    }
+  ]
+}

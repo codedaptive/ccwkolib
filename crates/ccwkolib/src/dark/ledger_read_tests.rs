@@ -4,7 +4,7 @@ use crate::lifecycle::{Refusal, State, WorkOrder};
 pub(super) fn order(id: &str, state: State) -> WorkOrder {
     WorkOrder { id: id.into(), group: "lib".into(), parent: None, attempt_of: None,
         goal: "goal".into(), done_when: "done".into(), declared_paths: vec![], needs: vec![],
-        partners: vec![], folder: None, state, history: vec![], evidence: vec![] }
+        partners: vec![], folder: None, state, history: vec![], evidence: vec![], results: vec![] }
 }
 
 pub(super) fn fault() -> StoreError {

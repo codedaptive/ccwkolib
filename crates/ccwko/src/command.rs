@@ -8,6 +8,8 @@ pub(crate) enum Command {
     Withdraw,
     Need,
     FailLanding,
+    Result,
+    Evaluate,
     Show,
     List,
     Failures,

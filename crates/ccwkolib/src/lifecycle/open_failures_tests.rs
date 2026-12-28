@@ -3,7 +3,7 @@ use super::{open_failures, record_failed_landing, HistoryEntry, HistoryEvent, Pr
 fn order(id: &str) -> WorkOrder {
     WorkOrder { id: id.into(), group: "lib".into(), parent: None, attempt_of: None,
         goal: "goal".into(), done_when: "done".into(), declared_paths: vec![], needs: vec![],
-        partners: vec![], folder: None, state: State::Pushed, history: vec![], evidence: vec![] }
+        partners: vec![], folder: None, state: State::Pushed, history: vec![], evidence: vec![], results: vec![] }
 }
 
 #[test]

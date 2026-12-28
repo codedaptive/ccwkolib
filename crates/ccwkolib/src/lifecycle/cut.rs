@@ -34,6 +34,7 @@ pub fn cut(
             evidence: report.evidence.clone(),
         }],
         evidence: report.evidence,
+        results: vec![],
     })
 }
 

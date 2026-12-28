@@ -1,5 +1,7 @@
 use super::history_value::history_value;
-use crate::lifecycle::{Partner, State, WorkOrder};
+use super::result_value::result_value;
+use super::state_name::state_name;
+use crate::lifecycle::{Partner, WorkOrder};
 use crate::scope::NeedEntry;
 use serde_json::{json, Value};
 
@@ -18,6 +20,7 @@ pub fn record_value(order: &WorkOrder) -> Value {
         "state": state_name(order.state),
         "history": order.history.iter().map(history_value).collect::<Vec<_>>(),
         "evidence": order.evidence,
+        "results": order.results.iter().map(result_value).collect::<Vec<_>>(),
     })
 }
 
@@ -31,15 +34,4 @@ fn partner_value(partner: &Partner) -> Value {
         "work_order": partner.work_order,
         "observed_revision": partner.observed_revision,
     })
-}
-
-fn state_name(state: State) -> &'static str {
-    match state {
-        State::Cut => "cut",
-        State::Joined => "joined",
-        State::ZoneTested => "zone_tested",
-        State::Pushed => "pushed",
-        State::Closed => "closed",
-        State::Withdrawn => "withdrawn",
-    }
 }

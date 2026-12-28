@@ -1,0 +1,93 @@
+{
+  "name": "checkpoint_push_needs_no_policy",
+  "spec": "SPEC §9b",
+  "policy": {
+    "transitions": {
+      "zone": {
+        "default": [
+          "zone-test"
+        ]
+      },
+      "integration": {
+        "default": [
+          "zone-test",
+          "combined-test",
+          "agent-review"
+        ],
+        "parents": {
+          "hotfix": [
+            "zone-test",
+            "agent-review"
+          ]
+        }
+      }
+    },
+    "reporters": {
+      "agent-review": [
+        "adams",
+        "kong"
+      ]
+    }
+  },
+  "results": [],
+  "request": [
+    {
+      "operation": "cut",
+      "id": "wo-promo",
+      "group": "lib",
+      "goal": "promotion fixture",
+      "done_when": "every step answers as expected",
+      "at": "2026-12-26T09:00:00Z",
+      "actor": "dan"
+    },
+    {
+      "operation": "join",
+      "id": "wo-promo",
+      "revision": "r1",
+      "at": "2026-12-26T09:01:00Z",
+      "actor": "dan"
+    },
+    {
+      "operation": "zone-test-pass",
+      "id": "wo-promo",
+      "revision": "r1",
+      "outcome": "passed",
+      "at": "2026-12-26T09:02:00Z",
+      "actor": "dan"
+    },
+    {
+      "operation": "push-verified",
+      "id": "wo-promo",
+      "pushed": "r1",
+      "remote": "r1",
+      "at": "2026-12-26T09:03:00Z",
+      "actor": "dan"
+    }
+  ],
+  "expected": [
+    {
+      "exit_code": 0,
+      "ok": true,
+      "state": "cut",
+      "history_entries": 1
+    },
+    {
+      "exit_code": 0,
+      "ok": true,
+      "state": "joined",
+      "history_entries": 2
+    },
+    {
+      "exit_code": 0,
+      "ok": true,
+      "state": "zone_tested",
+      "history_entries": 3
+    },
+    {
+      "exit_code": 0,
+      "ok": true,
+      "state": "pushed",
+      "history_entries": 4
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-use super::{HistoryEntry, Partner, State};
+use super::{HistoryEntry, Partner, PromotionResult, State};
 use crate::scope::NeedEntry;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,4 +16,5 @@ pub struct WorkOrder {
     pub state: State,
     pub history: Vec<HistoryEntry>,
     pub evidence: Vec<String>,
+    pub results: Vec<PromotionResult>,
 }

@@ -1,6 +1,6 @@
 use crate::command::Command;
 
-const COMMANDS: [(&str, Command); 13] = [
+const COMMANDS: [(&str, Command); 15] = [
     ("cut", Command::Cut),
     ("join", Command::Join),
     ("zone-test-pass", Command::ZoneTestPass),
@@ -9,6 +9,8 @@ const COMMANDS: [(&str, Command); 13] = [
     ("withdraw", Command::Withdraw),
     ("need", Command::Need),
     ("fail-landing", Command::FailLanding),
+    ("result", Command::Result),
+    ("evaluate", Command::Evaluate),
     ("show", Command::Show),
     ("list", Command::List),
     ("failures", Command::Failures),

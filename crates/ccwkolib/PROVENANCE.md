@@ -1,6 +1,6 @@
 # Test provenance
 
-The lifecycle and scope tests listed here are ports or adaptations of the cited Dan and Wuji cases unless marked spec-written; tests not listed are written from the spec.
+The lifecycle, scope and promotion tests listed here are ports or adaptations of the cited Dan and Wuji cases unless marked spec-written; tests not listed are written from the spec.
 
 | Test | Location | Source repository | Commit | Source path | Note |
 | --- | --- | --- | --- | --- | --- |
@@ -36,3 +36,7 @@ The lifecycle and scope tests listed here are ports or adaptations of the cited 
 | `repeat_need_is_appended` | `src/scope/add_needs_tests.rs` | Wuji | `f881eadc5` | `crates/folders/src/need/add_needed_tests.rs::a_path_already_needed_answers_none` | Wuji returns None; we append (SPEC §6 rule 3). |
 | `need_line_round_trip` | `tests/need_line_round_trip.rs` | Wuji | `f881eadc5` | `crates/folders/src/need/encode_need_line.rs` | |
 | `torn_need_line_counted` | `src/scope/parse_need_log_tests.rs` | Wuji | `f881eadc5` | `crates/folders/src/need/parse_need_log.rs` | |
+| `policy_items_refused` | `src/promotion/decode_policy_tests.rs` | Wuji | `b84b9e75b`; `01f8fbd52^` | `crates/wuji-types/src/land/evidence/item_alternatives_tests.rs::item_alternatives_splits_each_item`; `crates/land/src/evidence/item_alternatives.rs` | Wuji drops empty alternatives (`a\|` reads as `a`); we refuse them as `bad-policy` (SPEC §9b Policy). |
+| `item_takes_first_status_of_its_alternatives` | `src/promotion/evaluate_tests.rs` | Wuji | `b84b9e75b` | `crates/wuji-types/src/land/evidence/missing_items_tests.rs::missing_items_lists_each_item_no_readable_name_holds` | Any one alternative holds the item. Wuji answers held or missing only; we also tell failed, held and stale apart (SPEC §9b rule 5). |
+| `unmet_items_listed_in_policy_order` | `src/promotion/evaluate_tests.rs` | Wuji | `b84b9e75b`; `01f8fbd52^` | `crates/land/src/evidence/missing_names_tests.rs::missing_names_lists_each_rule_item_no_readable_record_holds`; `crates/land/src/evidence/missing_names.rs` | Rule order kept. Wuji lists every unmet item as missing; we list it under its own status (SPEC §9b rule 5). |
+| `empty_list_is_eligible` | `src/promotion/evaluate_tests.rs` | Wuji | `b84b9e75b` | `crates/land/src/evidence/missing_names_tests.rs::missing_names_lists_each_rule_item_no_readable_record_holds` | The "an empty rule" row. |

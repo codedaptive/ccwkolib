@@ -42,6 +42,26 @@ pub(crate) fn build_action(
         Command::Withdraw => Action::Withdraw { id, reason: text(flags, "--reason"), report },
         Command::Need => Action::Need { id, paths: all(flags, "--path"), report },
         Command::FailLanding => Action::FailLanding { id, detail: text(flags, "--detail"), report },
+        Command::Result => Action::Result {
+            id,
+            result_id: text(flags, "--result-id"),
+            name: text(flags, "--name"),
+            outcome: text(flags, "--outcome"),
+            revision: text(flags, "--revision"),
+            scope: text(flags, "--scope"),
+            supersedes: single(flags, "--supersedes"),
+            report,
+        },
+        Command::Evaluate => Action::Evaluate {
+            transition: required(flags, "--transition")?,
+            parent: required(flags, "--parent")?,
+            revision: required(flags, "--revision")?,
+            scope: required(flags, "--scope")?,
+            policy: required(flags, "--policy")?,
+            revision_of: revisions(all(flags, "--revision-of"))?,
+            results: single(flags, "--results"),
+            order: single(flags, "--order"),
+        },
         Command::Show => Action::Show { id },
         Command::List => match single(flags, "--set") {
             Some(name) => Action::Set(SetAction::ListSet { name }),
@@ -86,6 +106,26 @@ fn outcome(flags: &mut Flags) -> Result<TestOutcome, Reply> {
             "--outcome is passed or failed, not {other}"
         ))),
     }
+}
+
+fn revisions(values: Vec<String>) -> Result<Vec<(String, String)>, Reply> {
+    let mut pairs = Vec::new();
+    let mut names = std::collections::BTreeSet::new();
+    for value in &values {
+        let (name, revision) = value
+            .split_once('=')
+            .filter(|(name, revision)| !name.trim().is_empty() && !revision.trim().is_empty())
+            .ok_or_else(|| usage_reply(&format!("--revision-of is <name>=<revision>, not {value}")))?;
+        if !names.insert(name) {
+            return Err(usage_reply(&format!("--revision-of names {name} twice")));
+        }
+        pairs.push((name.to_owned(), revision.to_owned()));
+    }
+    Ok(pairs)
+}
+
+fn required(flags: &mut Flags, name: &str) -> Result<String, Reply> {
+    single(flags, name).ok_or_else(|| usage_reply(&format!("evaluate requires {name}")))
 }
 
 fn single(flags: &mut Flags, name: &str) -> Option<String> {

@@ -5,7 +5,7 @@ use crate::sets::SetMember;
 const TIMES: [&str; 3] = ["2026-12-25T01:00:00Z", "2026-12-25T02:00:00Z", "2026-12-25T03:00:00Z"];
 
 fn order(id: &str, group: &str, state: State) -> WorkOrder {
-    WorkOrder { id: id.into(), group: group.into(), parent: None, attempt_of: None, goal: "g".into(), done_when: "d".into(), declared_paths: vec![], needs: vec![], partners: vec![], folder: None, state, history: vec![], evidence: vec![] }
+    WorkOrder { id: id.into(), group: group.into(), parent: None, attempt_of: None, goal: "g".into(), done_when: "d".into(), declared_paths: vec![], needs: vec![], partners: vec![], folder: None, state, history: vec![], evidence: vec![], results: vec![] }
 }
 
 fn report(at: &str) -> Report {

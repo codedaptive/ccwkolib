@@ -1,0 +1,133 @@
+{
+  "name": "carried_forward_result",
+  "spec": "SPEC §9b",
+  "policy": {
+    "transitions": {
+      "zone": {
+        "default": [
+          "zone-test"
+        ]
+      },
+      "integration": {
+        "default": [
+          "agent-review"
+        ],
+        "parents": {
+          "hotfix": [
+            "zone-test",
+            "agent-review"
+          ]
+        }
+      }
+    },
+    "reporters": {
+      "agent-review": [
+        "adams",
+        "kong"
+      ]
+    }
+  },
+  "results": [
+    {
+      "id": "a1",
+      "name": "agent-review",
+      "outcome": "pass",
+      "revision": "P1",
+      "scope": "lib",
+      "at": "2026-12-26T10:00:00Z",
+      "actor": "kong",
+      "evidence": [
+        "fixture-evidence"
+      ]
+    },
+    {
+      "id": "a2",
+      "name": "agent-review",
+      "outcome": "pass",
+      "revision": "P2",
+      "scope": "lib",
+      "at": "2026-12-26T11:00:00Z",
+      "actor": "kong",
+      "evidence": [
+        "fixture-evidence"
+      ],
+      "supersedes": "a1"
+    }
+  ],
+  "request": [
+    {
+      "operation": "evaluate",
+      "transition": "integration",
+      "parent": "develop-1.0",
+      "revision": "P2",
+      "scope": "lib"
+    },
+    {
+      "operation": "evaluate",
+      "transition": "integration",
+      "parent": "develop-1.0",
+      "revision": "P1",
+      "scope": "lib"
+    }
+  ],
+  "expected": [
+    {
+      "exit_code": 0,
+      "answer": {
+        "ok": true,
+        "eligible": true,
+        "transition": "integration",
+        "parent": "develop-1.0",
+        "scope": "lib",
+        "requirements": [
+          {
+            "requirement": "agent-review",
+            "status": "satisfied",
+            "alternatives": [
+              {
+                "name": "agent-review",
+                "revision": "P2",
+                "status": "pass",
+                "result": "a2"
+              }
+            ]
+          }
+        ],
+        "missing": [],
+        "failed": [],
+        "held": [],
+        "stale": []
+      }
+    },
+    {
+      "exit_code": 0,
+      "answer": {
+        "ok": true,
+        "eligible": false,
+        "transition": "integration",
+        "parent": "develop-1.0",
+        "scope": "lib",
+        "requirements": [
+          {
+            "requirement": "agent-review",
+            "status": "stale",
+            "alternatives": [
+              {
+                "name": "agent-review",
+                "revision": "P1",
+                "status": "stale",
+                "result": null
+              }
+            ]
+          }
+        ],
+        "missing": [],
+        "failed": [],
+        "held": [],
+        "stale": [
+          "agent-review"
+        ]
+      }
+    }
+  ]
+}
