@@ -22,6 +22,9 @@ Sections marked **OPEN** wait on a ruling. Everything else is decided by this dr
 | Wuji | Checkouts, sparse paths, ancestry and reachability, save, conflicts, joins, push, op log, undo, repository recovery | Git types (`Oid`), ref names, trailers, sparse-checkout rules |
 | Jin / Ting | Test selection, code intelligence | Receipts, covers, overlap queries |
 
+Duan is a third Code Chi workflow client, named by creator #673 as a consumer of the §9b evaluator. No Duan team is
+active yet (creator #692); the `ccwko evaluate` contract, which needs no store, is kept for it to adopt later.
+
 Release-line ownership is undecided and stays with Wuji until Bob rules. This spec says nothing about it.
 
 Revisions, branches and change ids enter ccwkolib only as opaque text the caller observed. ccwkolib never checks
@@ -58,6 +61,7 @@ Test cases: `disabled_entry_points_touch_no_store`, `disabled_needs_no_configura
 | `state` | Current lifecycle state (§4) | replaces Dan's implicit keys |
 | `history` | Ordered transitions (§4), each with time, actor and evidence | Dan `retired`, `removed_by`, `folder_removed` |
 | `evidence` | Links to results the caller verified (test run, push read-back, review) | Dan 2.x `records/`; Wuji `land/evidence` |
+| `results` | Append-only promotion results, each `{name, outcome, revision, scope, at, actor, evidence}` (§9b); absent reads as empty | Wuji evidence records; Dan `records/evidence.py` |
 
 Dropped from the sources: Wuji `FolderRecord.base` and `kind` (Git and checkout), the stored `NeedRecord.gap`
 boolean (derived, §6), Dan's `v55_set`, `merge_parents`, `held` as a record key (Dan's queue policy), and the
@@ -188,6 +192,8 @@ runs against both.
 4. A batch write that stops returns the records it completed together with the error. (Wuji
    `crates/wuji-types/src/recover_stopped.rs` at d0152587d, `RecoverStopped { closed, error }`)
 5. Concurrency: **OPEN** (§11).
+6. An order's `results` (§9b) are part of its record, so appending a result is one whole-record write under rule 1:
+   a reader sees the record with or without the new result, never part of it.
 
 The Rust `Store` trait exposes `exists`, `create_if_missing`, `read_all`, `read`, `write`, `read_sets`, `read_set`,
 `write_set`, `hold` and `write_batch`. `hold` runs a closure with
@@ -414,8 +420,9 @@ agent.
    list.
 2. Recording a result changes neither state nor history, and is accepted in every state, `closed` and `withdrawn`
    included, because combined tests and reviews run after the order has closed (§4 rule 2).
-3. A result whose time, actor, name, revision or scope is blank or malformed is refused with the §3 rule
-   (`bad-time`, `evidence-missing`, `bad-id`), record unchanged.
+3. A blank or absent time, actor, name, revision or scope is refused with `evidence-missing`; a time not in the
+   §3 form with `bad-time`; a name outside the §3 id form with `bad-id`. Revision and scope have no form beyond
+   nonblank. A refused result leaves the record unchanged.
 
 ### Policy
 
