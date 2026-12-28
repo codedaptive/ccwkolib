@@ -458,6 +458,9 @@ The caller passes the repository's policy as JSON. ccwkolib never stores it. Sha
   `parents` and `reporters` are optional. The decoder follows Wuji's `decode_evidence_member` exact-keys rule.
   Wuji read a hand-edited `a|` as `a`; here it is refused, since a policy is written new for ccwkolib and Wuji's own
   init never wrote one.
+- Every alternative of every item, and every `reporters` key, must be in the §3 id form; otherwise the policy is
+  `bad-policy`, with the reason naming the item or key. Nothing is trimmed: `a| b` is refused, since no result name
+  can hold a space and the item could never be met.
 - A transition the policy does not name is refused with `transition-unknown`. It is never read as "require nothing".
 
 ### Evaluation
@@ -470,7 +473,9 @@ request (a caller with no store passes them all). Both use the shape above; ids 
 4. For each name, only results with that exact name and scope, from an allowed reporter, count. A counting result
    that another counting result supersedes is set aside. Of the rest, those whose revision equals the evaluated
    revision for that name decide: one decides alone; of several, the latest by `at` (text order, §3) decides, and on
-   equal `at`, `fail` before `held` before `pass`. Supersession is always applied before time, so the end of a
+   equal `at`, `fail` before `held` before `pass`. On a full tie (same `at`, same outcome), the first in recording
+   order decides and names the result: stored results in the order they were appended, then request results in the
+   order given. Supersession is always applied before time, so the end of a
    supersession chain wins over a newer timestamp elsewhere in it (Dan 2.x
    `test_approval_supersedes_newer_timestamp`). When none is left at this revision but some counting result exists
    at another, the name is `stale`. When none counts at all, it is `missing`.
@@ -482,7 +487,9 @@ request (a caller with no store passes them all). Both use the shape above; ids 
 6. `eligible` is true when every item is satisfied, so an empty list is eligible.
 7. **The validity key is the caller's.** Revision comparison is exact text, and ccwkolib does not know what the text
    means. The caller builds the key from everything the result depends on, the same way when it records the result
-   and when it asks, and may use a different key per requirement (`--revision-of`). Keys in use today:
+   and when it asks, and may use a different key per requirement (`--revision-of`). A `--revision-of` for a name
+   the chosen item list never asks for is ignored, not refused, so one caller can send the same keys to several
+   evaluations (rule 9). Keys in use today:
    - Dan 1.x combined zone test of a landing set: the base commit and every partner's tree, in set order
      (`set_g4_stale.py:_evidence_changed` compares the base as a commit and partners as trees), so a base that
      moves to an equal tree, or any partner that moves, makes the result stale.
