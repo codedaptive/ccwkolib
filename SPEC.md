@@ -413,7 +413,8 @@ even when every later promotion is blocked, and an ordinary remote checkpoint pu
 
 A result is `{id, name, outcome, revision, scope, at, actor, evidence, supersedes}`.
 
-- `id` names the result, in the §3 id form, unique among the order's results (`result-exists` otherwise).
+- `id` names the result, in the §3 id form, unique among the order's results. A retry of the identical result is
+  accepted as described below; a different valid result with the same id is refused with `result-exists`.
 - `name` is the requirement it answers (§3 id form).
 - `outcome` is `pass`, `fail` or `held` (anything else is `bad-outcome`). `held` is a result that does not satisfy
   its requirement yet and is not a failure: Dan 2.x's approval given with a fix that is not folded in
@@ -431,7 +432,11 @@ An authorized agent report (a review, a Kong check) is a result like any other; 
 1. `ccwko result <id> --result-id <rid> --name <n> --outcome pass|fail|held --revision <key> --scope <s>
    --at <time> --actor <a> [--evidence <ref>]... [--supersedes <rid>]` appends one result to the `results` list of
    order `<id>` (positional, as in the other ccwko commands). An unknown order exits 4. Results are append-only:
-   nothing is replaced or deleted. A record with no `results` key reads as an empty list.
+   nothing is replaced or deleted. A record with no `results` key reads as an empty list. Retrying a result already
+   recorded on that order succeeds (exit 0) and returns the current order unchanged, without an append or a store
+   write, even if the result has since been superseded or the order closed. Equality covers all nine stored fields,
+   including the order and duplicates in `evidence` and the optional `supersedes`. A different valid payload with the
+   same result id is refused with `result-exists` (exit 3), without a write.
 2. Recording a result changes neither state nor history, and is accepted in every state, `closed` and `withdrawn`
    included, because combined tests and reviews run after the order has closed (§4 rule 2).
 3. A blank or absent result id, time, actor, name, revision or scope is refused with `evidence-missing`; a time not
@@ -469,7 +474,8 @@ The caller passes the repository's policy as JSON. ccwkolib never stores it. Sha
 Input: transition, parent, scope, a default revision, optional revisions per requirement name, the policy, and
 results. Results come from the named order's `results` in the store, plus any results the caller passes in the
 request (a caller with no store passes them all). Both use the shape above; ids must be unique across both
-(`result-exists`).
+(`result-exists`), even when duplicate results are identical. The recording retry exception does not apply to
+evaluation.
 
 4. For each name, only results with that exact name and scope, from an allowed reporter, count. A counting result
    that another counting result supersedes is set aside. Of the rest, those whose revision equals the evaluated
