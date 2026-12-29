@@ -28,7 +28,7 @@ fn run_cut(case: &Value) -> Vec<String> {
         observed_revision: text(&partner["observed_revision"]),
     }).collect());
     let request = CutRequest {
-        id: text(&values["id"]), group: text(&values["group"]), parent: None, attempt_of: None,
+        id: text(&values["id"]), group: text(&values["group"]), parent: None, dependencies: vec![], attempt_of: None,
         goal: values["goal"].as_str().map(str::to_owned),
         done_when: values["done_when"].as_str().map(str::to_owned),
         declared_paths: strings(&values["declared_paths"]), partners, folder: None,

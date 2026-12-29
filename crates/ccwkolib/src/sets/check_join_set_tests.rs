@@ -3,7 +3,7 @@ use crate::sets::{check_join_set, LandingSet, SetMember};
 use std::collections::BTreeMap;
 
 fn order() -> WorkOrder {
-    WorkOrder { id: "wo1".into(), group: "web".into(), parent: None, attempt_of: None, goal: "g".into(), done_when: "d".into(), declared_paths: vec![], needs: vec![], partners: vec![Partner { group: "app".into(), work_order: Some("wo2".into()), observed_revision: "rev".into() }], folder: None, state: State::Cut, history: vec![], evidence: vec![], results: vec![] }
+    WorkOrder { id: "wo1".into(), group: "web".into(), parent: None, dependencies: vec![], attempt_of: None, goal: "g".into(), done_when: "d".into(), declared_paths: vec![], needs: vec![], partners: vec![Partner { group: "app".into(), work_order: Some("wo2".into()), observed_revision: "rev".into() }], folder: None, state: State::Cut, history: vec![], evidence: vec![], results: vec![] }
 }
 
 fn record(id: &str, group: &str, attempt_of: Option<&str>) -> WorkOrder {

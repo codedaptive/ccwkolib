@@ -1,12 +1,13 @@
 use ccwkolib::{
     ledger_apply, ledger_cut, ledger_fail_landing, ledger_failures, ledger_list, ledger_need, ledger_open, ledger_read,
     ledger_evaluate, ledger_result, ledger_set, ledger_set_end, ledger_set_holding, ledger_set_name,
+    ledger_feature, ledger_cleanup_pending, ledger_cleanup_resolved, ledger_add_dependency,
     Answer, CutRequest, EvaluationRequest, Ledger, MemoryStore, Mode, PromotionResult, Removal,
     Report, ResultOutcome, Revisions, Settings, Step, Store,
 };
 
 fn request() -> CutRequest {
-    CutRequest { id: "example-1".into(), group: "lib".into(), parent: None, attempt_of: None,
+    CutRequest { id: "example-1".into(), group: "lib".into(), parent: None, dependencies: vec![], attempt_of: None,
         goal: Some("goal".into()), done_when: Some("done".into()), declared_paths: vec![],
         partners: None, folder: None }
 }
@@ -42,6 +43,10 @@ fn disabled_entry_points_touch_no_store() {
     assert_eq!(ledger_evaluate(&ledger, "example-1", &evaluation), Answer::Disabled);
     assert_eq!(ledger_read(&ledger, "example-1"), Answer::Disabled);
     assert_eq!(ledger_list(&ledger), Answer::Disabled);
+    assert_eq!(ledger_feature(&ledger, "example-1"), Answer::Disabled);
+    assert_eq!(ledger_add_dependency(&mut ledger, "example-1", "producer", report()), Answer::Disabled);
+    assert_eq!(ledger_cleanup_pending(&ledger), Answer::Disabled);
+    assert_eq!(ledger_cleanup_resolved(&mut ledger, "example-1", report()), Answer::Disabled);
     assert_eq!(ledger_failures(&ledger), Answer::Disabled);
     assert!(matches!(ledger, Ledger::Disabled));
 

@@ -18,6 +18,7 @@ pub fn run(paths: &[String], settings: &Settings) -> Vec<String> {
         id: "example-1".to_string(),
         group: "example".to_string(),
         parent: None,
+        dependencies: vec![],
         attempt_of: None,
         goal: Some("show the ledger".to_string()),
         done_when: Some("the example ran".to_string()),

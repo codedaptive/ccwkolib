@@ -6,6 +6,7 @@ fn operation(case: &Value) -> &str { case["input"]["operation"].as_str().unwrap(
 type Rule = (Option<&'static str>, fn(&Value) -> bool);
 
 pub fn skip_rule(case: &Value) -> Option<&'static str> {
+    if area(case) == "feature" { return None; }
     let rules: [Rule; 12] = [
         (Some("owner: wuji"), |c| c["owner"] == "wuji"),
         (Some("pre_change"), |c| c["pre_change"] == true),

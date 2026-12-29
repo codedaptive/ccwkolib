@@ -1,4 +1,4 @@
-use super::{Answer, Ledger, Store};
+use super::{Answer, Ledger, Store, StoreError};
 use crate::lifecycle::{check_cut_request, cut, CutRequest, Report, WorkOrder};
 
 pub fn ledger_cut<S: Store>(
@@ -17,7 +17,7 @@ pub fn ledger_cut<S: Store>(
     }
     store
         .hold(|store| {
-            let existing = match store.read_all() {
+            let existing = match cut_records(store, &request) {
                 Ok(existing) => existing,
                 Err(error) => return Answer::StoreFailed(error),
             };
@@ -35,13 +35,27 @@ pub fn ledger_cut<S: Store>(
         .unwrap_or_else(Answer::StoreFailed)
 }
 
+fn cut_records<S: Store>(store: &S, request: &CutRequest) -> Result<Vec<WorkOrder>, StoreError> {
+    let mut orders = store.read_all()?;
+    if request.dependencies.is_empty() {
+        return Ok(orders);
+    }
+    let required: std::collections::BTreeSet<_> =
+        request.parent.iter().chain(&request.dependencies).collect();
+    orders.retain(|order| !required.contains(&order.id));
+    for id in required {
+        orders.extend(store.read(id)?);
+    }
+    Ok(orders)
+}
+
 fn prepare_store<S: Store>(
     store: &mut S,
     request: &CutRequest,
     report: &Report,
 ) -> Option<Answer<WorkOrder>> {
     let existing = match store.exists() {
-        Ok(true) => store.read_all(),
+        Ok(true) => cut_records(store, request),
         Ok(false) => Ok(Vec::new()),
         Err(error) => Err(error),
     };

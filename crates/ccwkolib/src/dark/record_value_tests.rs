@@ -11,6 +11,7 @@ fn record_value_has_the_published_shape() {
     let close = |removal| HistoryEvent::Step(Step::Close { removal });
     let rows = [
         (State::Cut, "cut", HistoryEvent::Cut, json!("cut")),
+        (State::Closed, "closed", HistoryEvent::CleanupResolved, json!("cleanup_resolved")),
         (
             State::Joined,
             "joined",
@@ -119,6 +120,7 @@ fn record_value_has_the_published_shape() {
             id: "wo-1".into(),
             group: "lib".into(),
             parent: Some("wo-0".into()),
+            dependencies: vec![],
             attempt_of: None,
             goal: "g".into(),
             done_when: "d".into(),

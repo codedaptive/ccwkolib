@@ -6,7 +6,7 @@ fn report() -> Report {
 }
 
 fn order(state: State) -> WorkOrder {
-    WorkOrder { id: "id".into(), group: "lib".into(), parent: None, attempt_of: None,
+    WorkOrder { id: "id".into(), group: "lib".into(), parent: None, dependencies: vec![], attempt_of: None,
         goal: "goal".into(), done_when: "done".into(), declared_paths: vec!["src".into()],
         needs: vec![NeedEntry { at: "earlier".into(), path: "docs".into(), actor: "other".into() }],
         partners: vec![Partner { group: "A".into(), work_order: Some("a".into()), observed_revision: "rev".into() }],

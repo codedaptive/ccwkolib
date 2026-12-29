@@ -6,7 +6,7 @@ pub fn scope_record(value: &Value) -> WorkOrder {
     WorkOrder {
         id: value["id"].as_str().unwrap_or("fixture").into(),
         group: value["group"].as_str().unwrap_or("fixture").into(),
-        parent: value["parent"].as_str().map(str::to_owned), attempt_of: None,
+        parent: value["parent"].as_str().map(str::to_owned), dependencies: strings(&value["dependencies"]), attempt_of: None,
         goal: "fixture goal".into(), done_when: "fixture done".into(),
         declared_paths: strings(&value["declared_paths"]),
         needs: strings(&value["needed_paths"]).into_iter().map(|path| NeedEntry {

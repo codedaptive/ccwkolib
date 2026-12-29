@@ -5,7 +5,7 @@ pub(crate) fn report() -> Report {
 }
 
 pub(crate) fn request() -> CutRequest {
-    CutRequest { id: "new".into(), group: "lib".into(), parent: None, attempt_of: None,
+    CutRequest { id: "new".into(), group: "lib".into(), parent: None, dependencies: vec![], attempt_of: None,
         goal: Some("goal".into()), done_when: Some("done".into()), declared_paths: vec![],
         partners: None, folder: None }
 }
@@ -15,7 +15,7 @@ fn partner(group: &str) -> Partner {
 }
 
 fn predecessor(joined: bool) -> WorkOrder {
-    WorkOrder { id: "prior".into(), group: "lib".into(), parent: None, attempt_of: None,
+    WorkOrder { id: "prior".into(), group: "lib".into(), parent: None, dependencies: vec![], attempt_of: None,
         goal: "prior goal".into(), done_when: "prior done".into(), declared_paths: vec![],
         needs: vec![], partners: vec![partner("A"), partner("B")], folder: None,
         state: if joined { State::Closed } else { State::Cut },

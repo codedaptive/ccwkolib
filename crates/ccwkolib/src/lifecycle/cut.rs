@@ -1,6 +1,6 @@
 use super::{
-    check_cut_request, CutRequest, HistoryEntry, HistoryEvent, Partner, Priority, Refusal, Report,
-    State, Step, WorkOrder,
+    check_cut_request, check_dependencies, CutRequest, HistoryEntry, HistoryEvent, Partner,
+    Priority, Refusal, Report, State, Step, WorkOrder,
 };
 
 pub fn cut(
@@ -10,6 +10,7 @@ pub fn cut(
 ) -> Result<WorkOrder, Refusal> {
     let checked = check_cut_request(&request, &report)?;
     require_unused_id(existing, &request.id)?;
+    check_dependencies(existing, &request)?;
     let inherited = match &request.attempt_of {
         Some(id) => predecessor_partners(existing, id, &request.group)?,
         None => Vec::new(),
@@ -18,6 +19,7 @@ pub fn cut(
         id: request.id,
         group: request.group,
         parent: request.parent,
+        dependencies: request.dependencies,
         attempt_of: request.attempt_of,
         goal: checked.goal,
         done_when: checked.done_when,

@@ -11,9 +11,9 @@ use serde_json::Value;
 
 pub(crate) fn record_from_value(value: &Value) -> Result<WorkOrder, String> {
     let mut fields = value.clone();
-    let results = fields
-        .as_object_mut()
-        .and_then(|object| object.remove("results"));
+    let object = fields.as_object_mut().ok_or("record is not an object")?;
+    let results = object.remove("results");
+    let dependencies = object.remove("dependencies");
     let [id, group, parent, attempt_of, goal, done_when, declared_paths, needs, partners, folder, state, history, evidence] =
         exact_fields(
             &fields,
@@ -38,6 +38,10 @@ pub(crate) fn record_from_value(value: &Value) -> Result<WorkOrder, String> {
         id: text_from_value(id, "id")?,
         group: text_from_value(group, "group")?,
         parent: optional_text_from_value(parent, "parent")?,
+        dependencies: dependencies
+            .map(|list| texts_from_value(&list, "dependencies"))
+            .transpose()?
+            .unwrap_or_default(),
         attempt_of: optional_text_from_value(attempt_of, "attempt_of")?,
         goal: text_from_value(goal, "goal")?,
         done_when: text_from_value(done_when, "done_when")?,

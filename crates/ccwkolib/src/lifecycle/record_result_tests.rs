@@ -2,7 +2,7 @@ use super::check_new_result_tests::result;
 use super::{record_result, HistoryEntry, HistoryEvent, Priority, PromotionResult, State, WorkOrder};
 
 fn order(state: State) -> WorkOrder {
-    WorkOrder { id: "wo-1".into(), group: "lib".into(), parent: None, attempt_of: None,
+    WorkOrder { id: "wo-1".into(), group: "lib".into(), parent: None, dependencies: vec![], attempt_of: None,
         goal: "goal".into(), done_when: "done".into(), declared_paths: vec![], needs: vec![],
         partners: vec![], folder: None, state, history: vec![HistoryEntry { at: "earlier".into(),
             actor: "other".into(), event: HistoryEvent::Cut, priority: Priority::Routine, evidence: vec![] }],

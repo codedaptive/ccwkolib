@@ -5,4 +5,6 @@ pub enum HistoryEvent {
     Cut,
     Step(Step),
     FailedLanding { detail: String },
+    CleanupResolved,
+    DependencyAdded(String),
 }

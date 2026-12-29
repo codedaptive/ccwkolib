@@ -7,6 +7,7 @@ use std::path::Path;
 pub(crate) fn read_records<T>(
     folder: &Path,
     decode: fn(&[u8]) -> Result<T, StoreError>,
+    strict: bool,
 ) -> Result<Vec<T>, StoreError> {
     let mut names = fs::read_dir(folder)
         .and_then(|entries| {
@@ -21,8 +22,9 @@ pub(crate) fn read_records<T>(
     let mut records = Vec::new();
     for name in names {
         match fs::read(folder.join(name)) {
+            Ok(bytes) if strict => records.push(decode(&bytes)?),
             Ok(bytes) => records.extend(decode(&bytes).ok()),
-            Err(error) if error.kind() == ErrorKind::NotFound => {}
+            Err(error) if !strict && error.kind() == ErrorKind::NotFound => {}
             Err(error) => return Err(io_store_error(&error, false)),
         }
     }

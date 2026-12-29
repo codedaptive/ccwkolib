@@ -1,0 +1,25 @@
+{
+  "name": "children",
+  "area": "feature",
+  "provenance": {"source": "Designer #905, #921, #939 and #943", "spec": "§9c and §9a"},
+  "parent": "P",
+  "orders": [
+    {"id":"P","group":"root","state":"closed"},
+    {"id":"D","group":"zone","parent":"P","dependencies":["B"],"state":"cut"},
+    {"id":"B","group":"zone","parent":"P","dependencies":["A"],"state":"cut"},
+    {"id":"C","group":"zone","parent":"P","dependencies":[],"state":"cut"},
+    {"id":"A","group":"zone","parent":"P","dependencies":[],"state":"cut"},
+    {"id":"other","group":"zone","parent":"elsewhere","state":"cut"},
+    {"id":"grandchild","group":"zone","parent":"A","state":"cut"}
+  ],
+  "snapshots": [
+    {"closed":[],"unmet":[[],["A"],[],["B"]],"ready":false},
+    {"closed":["A"],"unmet":[[],[],[],["B"]],"ready":false},
+    {"closed":["A","C"],"unmet":[[],[],[],["B"]],"ready":false},
+    {"closed":["A","B","C","D"],"unmet":[[],[],[],[]],"ready":true},
+    {"closed":["A","B","D"],"withdrawn":["C"],"unmet":[[],[],[],[]],"ready":true},
+    {"closed":["B","C","D"],"withdrawn":["A"],"unmet":[[],["A"],[],[]],"ready":false},
+    {"closed":[],"withdrawn":["A","B","C","D"],"unmet":[[],["A"],[],["B"]],"ready":false},
+    {"closed":["A"],"withdrawn":["B","C","D"],"unmet":[[],[],[],["B"]],"ready":true}
+  ]
+}

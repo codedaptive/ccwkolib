@@ -18,6 +18,8 @@ pub(crate) fn history_value(entry: &HistoryEntry) -> Value {
 fn event_value(event: &HistoryEvent) -> Value {
     match event {
         HistoryEvent::Cut => json!("cut"),
+        HistoryEvent::CleanupResolved => json!("cleanup_resolved"),
+        HistoryEvent::DependencyAdded(producer) => json!({ "dependency_added": producer }),
         HistoryEvent::Step(step) => json!({ "step": step_value(step) }),
         HistoryEvent::FailedLanding { detail } => json!({ "failed_landing": { "detail": detail } }),
     }

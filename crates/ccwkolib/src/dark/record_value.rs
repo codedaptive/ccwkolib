@@ -6,7 +6,7 @@ use crate::scope::NeedEntry;
 use serde_json::{json, Value};
 
 pub fn record_value(order: &WorkOrder) -> Value {
-    json!({
+    let mut record = json!({
         "id": order.id,
         "group": order.group,
         "parent": order.parent,
@@ -21,7 +21,11 @@ pub fn record_value(order: &WorkOrder) -> Value {
         "history": order.history.iter().map(history_value).collect::<Vec<_>>(),
         "evidence": order.evidence,
         "results": order.results.iter().map(result_value).collect::<Vec<_>>(),
-    })
+    });
+    if !order.dependencies.is_empty() {
+        record["dependencies"] = json!(order.dependencies);
+    }
+    record
 }
 
 fn need_value(need: &NeedEntry) -> Value {

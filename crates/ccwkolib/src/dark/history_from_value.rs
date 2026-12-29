@@ -25,7 +25,13 @@ fn event_from_value(value: &Value) -> Result<HistoryEvent, String> {
     if value == "cut" {
         return Ok(HistoryEvent::Cut);
     }
+    if value == "cleanup_resolved" {
+        return Ok(HistoryEvent::CleanupResolved);
+    }
     match tagged_value(value, "event")? {
+        ("dependency_added", producer) => Ok(HistoryEvent::DependencyAdded(text_from_value(
+            producer, "dependency_added",
+        )?)),
         ("step", step) => Ok(HistoryEvent::Step(step_from_value(step)?)),
         ("failed_landing", body) => {
             let [detail] = exact_fields(body, "failed_landing", ["detail"])?;

@@ -5,6 +5,7 @@ mod collect_words;
 mod command;
 mod command_from_name;
 mod evaluate_reply;
+mod feature_reply;
 mod flag_kind;
 mod invocation;
 mod parse_args;
@@ -20,6 +21,8 @@ mod words;
 
 #[cfg(test)]
 mod answer_reply_tests;
+#[cfg(test)]
+mod feature_reply_tests;
 #[cfg(test)]
 mod parse_args_tests;
 

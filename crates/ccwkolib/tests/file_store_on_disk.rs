@@ -65,7 +65,7 @@ fn entries(folder: &Path) -> Vec<String> {
 #[test]
 fn cut_into_folder_without_lock_makes_lock() {
     let request = |attempt_of: Option<&str>| CutRequest {
-        id: "new".into(), group: "lib".into(), parent: None, attempt_of: attempt_of.map(String::from),
+        id: "new".into(), group: "lib".into(), parent: None, dependencies: vec![], attempt_of: attempt_of.map(String::from),
         goal: Some("goal".into()), done_when: Some("done".into()), declared_paths: vec![],
         partners: None, folder: None,
     };

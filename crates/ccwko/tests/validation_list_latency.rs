@@ -18,6 +18,7 @@ fn validation_list_latency() {
             id: format!("order-{number:03}"),
             group: "lib".into(),
             parent: None,
+            dependencies: vec![],
             attempt_of: None,
             goal: "deliver".into(),
             done_when: "verified".into(),

@@ -7,7 +7,7 @@ use store_contract_support::{order, FileHarness, MemoryHarness, StoreUnderTest};
 
 fn request(id: &str) -> CutRequest {
     CutRequest {
-        id: id.into(), group: "lib".into(), parent: None, attempt_of: None,
+        id: id.into(), group: "lib".into(), parent: None, dependencies: vec![], attempt_of: None,
         goal: Some("goal".into()), done_when: Some("done".into()), declared_paths: vec![],
         partners: None, folder: None,
     }
@@ -171,6 +171,16 @@ fn torn_record_is_skipped<H: StoreUnderTest>() {
     assert_eq!(harness.store().read_all().unwrap(), vec![live]);
 }
 
+fn strict_enumeration_fails_on_torn_record<H: StoreUnderTest>() {
+    let mut harness = H::new();
+    let live = order("live");
+    harness.store().write(&live).unwrap();
+    assert_eq!(harness.store().read_all_strict().unwrap(), vec![live.clone()]);
+    harness.plant_torn("bad");
+    assert_eq!(harness.store().read_all_strict().unwrap_err().kind, StoreErrorKind::Torn);
+    assert_eq!(harness.store().read_all().unwrap(), vec![live]);
+}
+
 fn torn_named_record_raises<H: StoreUnderTest>() {
     let mut harness = H::new();
     harness.plant_torn("bad");
@@ -313,6 +323,8 @@ macro_rules! contract {
             fn write_is_atomic() { super::write_is_atomic::<$harness>(); }
             #[test]
             fn torn_record_is_skipped() { super::torn_record_is_skipped::<$harness>(); }
+            #[test]
+            fn strict_enumeration_fails_on_torn_record() { super::strict_enumeration_fails_on_torn_record::<$harness>(); }
             #[test]
             fn torn_named_record_raises() { super::torn_named_record_raises::<$harness>(); }
             #[test]

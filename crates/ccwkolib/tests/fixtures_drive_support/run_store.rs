@@ -65,7 +65,7 @@ fn cut_over_torn_record(input: &Value, expected: &Value, report: Report) {
     let request = CutRequest {
         id: id.into(), group: text(&input["group"]),
         goal: Some("fixture goal".into()), done_when: Some("fixture done".into()),
-        declared_paths: vec![], folder: None, parent: None, attempt_of: None, partners: None,
+        declared_paths: vec![], folder: None, parent: None, dependencies: vec![], attempt_of: None, partners: None,
     };
     let mut ledger = Ledger::Enabled(store);
     let answer = ledger_cut(&mut ledger, request, report);
@@ -93,7 +93,7 @@ fn cut_case(input: &Value, expected: &Value, report: Report) {
         goal: input.get("goal").unwrap_or(&stored["goal"]).as_str().map(String::from),
         done_when: input.get("done_when").unwrap_or(&stored["done_when"]).as_str().map(String::from),
         declared_paths: strings(&input["declared_paths"]), folder: Some(format!("folder-{id}")),
-        parent: None, attempt_of: None, partners: None,
+        parent: None, dependencies: vec![], attempt_of: None, partners: None,
     };
     let before = store.records.clone();
     let mut ledger = Ledger::Enabled(store);

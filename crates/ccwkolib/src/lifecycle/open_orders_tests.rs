@@ -5,7 +5,7 @@ use super::{
 use crate::scope::NeedEntry;
 
 fn order(id: &str, state: State) -> WorkOrder {
-    WorkOrder { id: id.into(), group: "lib".into(), parent: None, attempt_of: None,
+    WorkOrder { id: id.into(), group: "lib".into(), parent: None, dependencies: vec![], attempt_of: None,
         goal: "goal".into(), done_when: "done".into(), declared_paths: vec![], needs: vec![],
         partners: vec![], folder: None, state, history: vec![], evidence: vec![], results: vec![] }
 }
