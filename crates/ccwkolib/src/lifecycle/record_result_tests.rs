@@ -33,9 +33,24 @@ fn result_changes_no_state() {
 }
 
 #[test]
-fn refused_result_leaves_order_unchanged() {
-    let input = WorkOrder { results: vec![result("zt-1")], ..order(State::Closed) };
-    let before = input.clone();
-    assert_eq!(record_result(&input, result("zt-1")).unwrap_err().rule, "result-exists");
-    assert_eq!(input, before);
+fn result_repeat_preserves_order_and_refuses_different_payloads() {
+    let original = PromotionResult { evidence: vec!["a".into(), "b".into(), "a".into()], ..result("zt-1") };
+    let later = PromotionResult { supersedes: Some("zt-1".into()), revision: "r2".into(), ..result("zt-2") };
+    let input = WorkOrder { results: vec![original.clone(), later.clone()], ..order(State::Closed) };
+    for (label, changed) in [
+        ("name", PromotionResult { name: "review".into(), ..original.clone() }),
+        ("outcome", PromotionResult { outcome: super::ResultOutcome::Fail, ..original.clone() }),
+        ("revision", PromotionResult { revision: "other".into(), ..original.clone() }),
+        ("scope", PromotionResult { scope: "other".into(), ..original.clone() }),
+        ("time", PromotionResult { at: "2026-12-26T00:00:00Z".into(), ..original.clone() }),
+        ("actor", PromotionResult { actor: "other".into(), ..original.clone() }),
+        ("evidence order", PromotionResult { evidence: vec!["a".into(), "a".into(), "b".into()], ..original.clone() }),
+        ("evidence duplicates", PromotionResult { evidence: vec!["a".into(), "b".into()], ..original.clone() }),
+        ("supersedes", PromotionResult { supersedes: Some("zt-2".into()), ..original.clone() }),
+    ] {
+        assert_eq!(record_result(&input, changed).unwrap_err().rule, "result-exists", "{label}");
+    }
+    for (label, replay) in [("superseded", original), ("with supersedes", later)] {
+        assert_eq!(record_result(&input, replay), Ok(input.clone()), "{label}");
+    }
 }

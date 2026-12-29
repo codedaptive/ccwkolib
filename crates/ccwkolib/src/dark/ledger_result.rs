@@ -23,6 +23,9 @@ pub fn ledger_result<S: Store>(
                 Ok(updated) => updated,
                 Err(refusal) => return Answer::Refused(refusal),
             };
+            if updated.results.len() == order.results.len() {
+                return Answer::Done(updated);
+            }
             match store.write(&updated) {
                 Ok(()) => Answer::Done(updated),
                 Err(error) => Answer::StoreFailed(error),

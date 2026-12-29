@@ -41,6 +41,36 @@ fn write_policy(path: &Temporary) {
 }
 
 #[test]
+fn result_repeat_returns_record_and_refuses_reordered_evidence() {
+    let store = Temporary::new();
+    let (exit, cut) = cli_support::cut(&store.0, "wo-1");
+    assert_eq!(exit, 0, "{cut}");
+    let args = [
+        "result", "wo-1", "--result-id", "z1", "--name", "zone-test", "--outcome", "pass",
+        "--revision", "r1", "--scope", "lib", "--at", "2026-12-26T10:00:00Z", "--actor", "dan",
+        "--evidence", "a", "--evidence", "b", "--evidence", "a", "--store", store.text(), "--json",
+    ];
+    let (exit, first) = cli_support::run(&args);
+    assert_eq!(exit, 0, "{first}");
+    assert_eq!(first["record"]["results"].as_array().unwrap().len(), 1);
+    let mut reordered = args;
+    reordered[19] = "a";
+    reordered[21] = "b";
+    let (exit, refused) = cli_support::run(&reordered);
+    assert_eq!(exit, 3, "{refused}");
+    assert_eq!(refused["rule"], "result-exists");
+    let (exit, after_refusal) = cli_support::run(&["show", "wo-1", "--store", store.text(), "--json"]);
+    assert_eq!(exit, 0, "{after_refusal}");
+    assert_eq!(after_refusal["record"], first["record"]);
+    let (exit, replay) = cli_support::run(&args);
+    assert_eq!(exit, 0, "{replay}");
+    assert_eq!(replay["record"], first["record"]);
+    let (exit, after_replay) = cli_support::run(&["show", "wo-1", "--store", store.text(), "--json"]);
+    assert_eq!(exit, 0, "{after_replay}");
+    assert_eq!(after_replay["record"], first["record"]);
+}
+
+#[test]
 fn result_unknown_order_exits_4() {
     let store = Temporary::new();
     let (exit, cut) = cli_support::cut(&store.0, "known-order");
