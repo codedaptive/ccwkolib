@@ -1,9 +1,10 @@
 mod fixtures_drive_support;
 
 use std::path::Path;
-use fixtures_drive_support::{is_store_case, load_cases, run_lifecycle, run_scope, run_store, skip_rule};
+use fixtures_drive_support::{is_store_case, load_cases, run_feature, run_lifecycle, run_scope, run_store, skip_rule};
 
 fn drive(case: &serde_json::Value) -> Vec<String> {
+    if case["area"] == "feature" { run_feature(case); return vec![]; }
     if is_store_case(case) {
         run_store(case);
         return vec![];
@@ -37,7 +38,7 @@ fn fixtures_match_the_library() {
         }
     }
     eprintln!("fixtures run: {ran}, skipped: {skipped}");
-    if ran != 84 { mismatches.push(format!("run count: expected 84, got {ran}")); }
+    if ran != 85 { mismatches.push(format!("run count: expected 85, got {ran}")); }
     if skipped != 79 { mismatches.push(format!("skip total: expected 79, got {skipped}")); }
     if ran + skipped != cases.len() { mismatches.push(format!("fixture total: ran {ran} + skipped {skipped} != {}", cases.len())); }
     if !mismatches.is_empty() { panic!("fixture mismatches:\n{}", mismatches.join("\n")); }
