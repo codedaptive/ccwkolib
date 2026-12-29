@@ -14,6 +14,10 @@ pub(crate) fn check_cut_request(
 ) -> Result<CheckedCut, Refusal> {
     require_report(report)?;
     check_id(&request.id)?;
+    if !request.dependencies.is_empty() {
+        let mut edge_ids = request.parent.iter().chain(&request.dependencies);
+        edge_ids.try_for_each(|id| check_id(id))?;
+    }
     Ok(CheckedCut {
         goal: required_text(request.goal.as_deref(), "goal")?,
         done_when: required_text(request.done_when.as_deref(), "done_when")?,

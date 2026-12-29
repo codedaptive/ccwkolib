@@ -6,6 +6,7 @@ pub struct WorkOrder {
     pub id: String,
     pub group: String,
     pub parent: Option<String>,
+    pub dependencies: Vec<String>,
     pub attempt_of: Option<String>,
     pub goal: String,
     pub done_when: String,
