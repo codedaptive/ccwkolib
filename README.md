@@ -55,9 +55,20 @@ Policy requirement alternatives and reporter keys must use the [§3 ID form](SPE
 
 ### Track a feature and its dependencies
 
-Cut a feature parent and direct children as ordinary work orders. For a child that needs another child, repeat `--depends-on` for each existing sibling producer. You can also record a discovered edge with `ccwko add-dependency B --depends-on A --at <time> --actor <actor>`. Query `ccwko feature P --store "$store" --json` to see children, unmet dependencies and `parent_ready`. A successful response can still have `parent_ready: false`; withdrawn children remain visible, and a withdrawn producer does not satisfy a dependency. Membership does not create a landing set or prevent independent children from closing.
+Cut a feature parent and direct children as ordinary work orders. For a child that needs another child, repeat `--depends-on` for each existing sibling producer. You can also record a discovered edge with `ccwko add-dependency B --depends-on A --at <time> --actor <actor>`. Query `ccwko feature P --store "$store" --json` to see children, each child's immediate predecessor as `attempt_of` (or null), unmet dependencies and `parent_ready`. A successful response can still have `parent_ready: false`; withdrawn children remain visible, and a withdrawn producer does not satisfy a dependency. Membership does not create a landing set or prevent independent children from closing.
 
 A `close --clean-failed <error>` still closes its order. `ccwko cleanup-pending --store "$store" --json` lists outstanding failed cleanup; after completing it, record `ccwko cleanup-resolved B --at <time> --actor <actor> --store "$store" --json`. Resolution and repeated close preserve the original failure history. See [the feature contract](SPEC.md#9c-feature-children-dependencies-and-cleanup).
+
+### Decide a numbered correction
+
+Supply a JSON file with the original part's root, the rejected submission, revision, threshold and ordered rejection history:
+
+```sh
+printf '%s\n' '{"root":"parser-17","submission_id":"s1","attempt_of":null,"revision":"r1","threshold":4,"history":[]}' > correction.json
+target/debug/ccwko correction --input correction.json --json
+```
+
+The store-free command proposes `parser-17-01` with disposition `issue`. It does not create a work order or dispatch anything; the caller keeps the history and acts on the answer. A saved decision replays unchanged, and at the threshold the disposition is `refer`. When cutting a feature-part successor, provide its immediate `--attempt-of`, group, parent and explicit dependencies. See [the correction contract](SPEC.md#9d-numbered-correction-decisions).
 
 ## What closes a work order?
 
