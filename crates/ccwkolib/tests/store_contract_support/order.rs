@@ -5,6 +5,7 @@ pub fn order(id: &str) -> WorkOrder {
         id: id.into(),
         group: "lib".into(),
         parent: None,
+        dependencies: vec![],
         attempt_of: None,
         goal: "implement the store".into(),
         done_when: "the store works".into(),

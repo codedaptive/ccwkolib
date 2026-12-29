@@ -27,7 +27,11 @@ impl Store for MemoryStore {
     }
 
     fn read_all(&self) -> Result<Vec<WorkOrder>, StoreError> {
-        decode_all(&self.records, decode_record)
+        decode_all(&self.records, decode_record, false)
+    }
+
+    fn read_all_strict(&self) -> Result<Vec<WorkOrder>, StoreError> {
+        decode_all(&self.records, decode_record, true)
     }
 
     fn read(&self, id: &str) -> Result<Option<WorkOrder>, StoreError> {
@@ -48,7 +52,7 @@ impl Store for MemoryStore {
     }
 
     fn read_sets(&self) -> Result<Vec<LandingSet>, StoreError> {
-        decode_all(&self.sets, decode_set)
+        decode_all(&self.sets, decode_set, false)
     }
 
     fn read_set(&self, name: &str) -> Result<Option<LandingSet>, StoreError> {
@@ -77,10 +81,12 @@ impl Store for MemoryStore {
 fn decode_all<T>(
     records: &BTreeMap<String, MemoryRecord>,
     decode: fn(&[u8]) -> Result<T, StoreError>,
+    strict: bool,
 ) -> Result<Vec<T>, StoreError> {
     let mut decoded = Vec::new();
     for record in records.values() {
         match record {
+            MemoryRecord::Bytes(bytes) if strict => decoded.push(decode(bytes)?),
             MemoryRecord::Bytes(bytes) => decoded.extend(decode(bytes).ok()),
             MemoryRecord::Unreadable(error) => return Err(error.clone()),
         }

@@ -6,6 +6,7 @@ pub trait Store {
     fn exists(&self) -> Result<bool, StoreError>;
     fn create_if_missing(&mut self) -> Result<(), StoreError>;
     fn read_all(&self) -> Result<Vec<WorkOrder>, StoreError>;
+    fn read_all_strict(&self) -> Result<Vec<WorkOrder>, StoreError>;
     fn read(&self, id: &str) -> Result<Option<WorkOrder>, StoreError>;
     fn write(&mut self, order: &WorkOrder) -> Result<(), StoreError>;
     fn read_sets(&self) -> Result<Vec<LandingSet>, StoreError>;

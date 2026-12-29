@@ -38,7 +38,12 @@ impl Store for FileStore {
 
     fn read_all(&self) -> Result<Vec<WorkOrder>, StoreError> {
         require_store(&self.folder)?;
-        read_records(&self.folder, decode_record)
+        read_records(&self.folder, decode_record, false)
+    }
+
+    fn read_all_strict(&self) -> Result<Vec<WorkOrder>, StoreError> {
+        require_store(&self.folder)?;
+        read_records(&self.folder, decode_record, true)
     }
 
     fn read(&self, id: &str) -> Result<Option<WorkOrder>, StoreError> {
@@ -66,7 +71,7 @@ impl Store for FileStore {
         {
             return Ok(Vec::new());
         }
-        let mut sets = read_records(&folder, decode_set)?;
+        let mut sets = read_records(&folder, decode_set, false)?;
         sets.sort_by(|left, right| left.name.cmp(&right.name));
         Ok(sets)
     }
