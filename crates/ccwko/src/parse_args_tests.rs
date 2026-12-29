@@ -25,6 +25,18 @@ fn usage_errors_are_refused() {
         &["show", "a", "b"],
         &["list", "a"],
         &["failures", "a"],
+        &["feature"],
+        &["feature", "p", "--actor", "dan"],
+        &["add-dependency", "--depends-on", "A", "--at", "t", "--actor", "dan"],
+        &["add-dependency", "B", "--at", "t", "--actor", "dan"],
+        &["add-dependency", "B", "--depends-on", "--at", "t", "--actor", "dan"],
+        &["add-dependency", "B", "--depends-on", "A", "--depends-on", "C", "--at", "t", "--actor", "dan"],
+        &["cleanup-pending", "a"],
+        &["cleanup-pending", "--evidence", "log"],
+        &["cleanup-resolved"],
+        &["cleanup-resolved", "a", "--removed"],
+        &["cut", "a", "--depends-on"],
+        &["join", "a", "--depends-on", "b"],
         &["zone-test-pass", "a", "--outcome", "maybe"],
         &["cut", "a", "--partner", "{"],
         &["cut", "a", "--partner", "[]"],
@@ -85,6 +97,7 @@ fn each_command_parses_its_flags() {
         id: id(),
         group: String::new(),
         parent: None,
+        dependencies: vec![],
         attempt_of: None,
         goal: None,
         done_when: None,
@@ -96,6 +109,7 @@ fn each_command_parses_its_flags() {
         id: id(),
         group: "lib".into(),
         parent: Some("p".into()),
+        dependencies: vec![],
         attempt_of: Some("o".into()),
         goal: Some("g".into()),
         done_when: Some("d".into()),
@@ -108,6 +122,17 @@ fn each_command_parses_its_flags() {
     };
     let full_report = Report { at: "t".into(), actor: "me".into(), evidence: vec!["e1".into(), "e2".into()] };
     let cases: Vec<(&[&str], Action)> = vec![
+        (
+            &["cut", "a", "--parent", "p", "--depends-on", "c", "--depends-on", "b", "--depends-on", "c"],
+            Action::Cut {
+                request: CutRequest {
+                    parent: Some("p".into()),
+                    dependencies: words(&["c", "b", "c"]),
+                    ..bare_cut.clone()
+                },
+                report: blank(),
+            },
+        ),
         (&["cut", "a"], Action::Cut { request: bare_cut, report: blank() }),
         (
             &[
@@ -191,6 +216,29 @@ fn each_command_parses_its_flags() {
                 transition: "zone".into(), parent: "main".into(), revision: "r1".into(), scope: "lib".into(),
                 policy: "p".into(), order: Some(id()), results: Some("file".into()),
                 revision_of: vec![("zone-test".into(), "r2=x".into()), ("review".into(), "r3".into())],
+            },
+        ),
+        (&["feature", "p"], Action::Feature { parent: "p".into() }),
+        (
+            &["add-dependency", "B", "--depends-on", "A", "--at", "t", "--actor", "dan"],
+            Action::AddDependency {
+                consumer: "B".into(), producer: "A".into(),
+                report: Report { at: "t".into(), actor: "dan".into(), evidence: vec![] },
+            },
+        ),
+        (
+            &["add-dependency", "B", "--depends-on", "A", "--at", "t", "--actor", "dan", "--evidence", "edge"],
+            Action::AddDependency {
+                consumer: "B".into(), producer: "A".into(),
+                report: Report { at: "t".into(), actor: "dan".into(), evidence: words(&["edge"]) },
+            },
+        ),
+        (&["cleanup-pending"], Action::CleanupPending),
+        (
+            &["cleanup-resolved", "a", "--at", "t", "--actor", "dan", "--evidence", "cleared"],
+            Action::CleanupResolved {
+                id: id(),
+                report: Report { at: "t".into(), actor: "dan".into(), evidence: words(&["cleared"]) },
             },
         ),
         (&["show", "a"], Action::Show { id: id() }),

@@ -25,6 +25,8 @@ impl FlagKind {
                 | "--supersedes") => Some(FlagKind::Single),
             (
                 Command::Show
+                | Command::Feature
+                | Command::CleanupPending
                 | Command::List
                 | Command::Failures
                 | Command::SetName
@@ -32,6 +34,7 @@ impl FlagKind {
                 _,
             ) => None,
             (_, "--at" | "--actor")
+            | (Command::AddDependency, "--depends-on")
             | (
                 Command::Cut,
                 "--group" | "--goal" | "--done-when" | "--parent" | "--attempt-of" | "--folder",
@@ -44,7 +47,7 @@ impl FlagKind {
             | (Command::FailLanding, "--detail") => Some(FlagKind::Single),
             (_, "--evidence")
             | (Command::Cut | Command::Need, "--path")
-            | (Command::Cut, "--partner")
+            | (Command::Cut, "--partner" | "--depends-on")
             | (Command::Close, "--kept") => Some(FlagKind::Repeated),
             _ => None,
         }

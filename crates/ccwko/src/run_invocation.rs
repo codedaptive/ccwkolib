@@ -1,10 +1,13 @@
 use crate::evaluate_reply::evaluate_reply;
+use crate::feature_reply::feature_reply;
 use crate::set_reply::set_reply;
 use crate::{answer_reply, Action, Invocation, Reply};
 use ccwkolib::{
-    ledger_apply, ledger_cut, ledger_fail_landing, ledger_failures, ledger_list, ledger_need,
-    ledger_open, ledger_read, ledger_result, open_order_value, parse_result_outcome, record_value,
-    Answer, FileStore, Ledger, Mode, PromotionResult, Report, Revisions, Settings, Step, WorkOrder,
+    ledger_add_dependency, ledger_apply, ledger_cleanup_pending, ledger_cleanup_resolved, ledger_cut,
+    ledger_fail_landing, ledger_failures, ledger_feature, ledger_list, ledger_need, ledger_open,
+    ledger_read, ledger_result, open_order_value, parse_result_outcome, record_value, Answer,
+    FileStore, Ledger, Mode, PendingCleanup, PromotionResult, Report, Revisions, Settings, Step,
+    WorkOrder,
 };
 use serde_json::{json, Value};
 
@@ -64,6 +67,16 @@ fn run_action(ledger: &mut Ledger<FileStore>, action: Action) -> Reply {
             record_reply(ledger_result(ledger, &id, result), &id)
         }
         Action::Evaluate { .. } => unreachable!("evaluate is dispatched before opening the store"),
+        Action::Feature { parent } => feature_reply(ledger_feature(ledger, &parent), &parent),
+        Action::AddDependency { consumer, producer, report } => {
+            record_reply(ledger_add_dependency(ledger, &consumer, &producer, report), &consumer)
+        }
+        Action::CleanupPending => answer_reply(ledger_cleanup_pending(ledger), "", |pending| {
+            json!({"ok": true, "pending": pending.iter().map(pending_value).collect::<Vec<_>>()})
+        }),
+        Action::CleanupResolved { id, report } => {
+            record_reply(ledger_cleanup_resolved(ledger, &id, report), &id)
+        }
         Action::Show { id } => record_reply(ledger_read(ledger, &id), &id),
         Action::List => answer_reply(ledger_list(ledger), "", |orders| {
             orders_value(orders.iter().map(open_order_value).collect())
@@ -83,6 +96,10 @@ fn record_reply(answer: Answer<WorkOrder>, id: &str) -> Reply {
     answer_reply(answer, &format!("work order {id}"), |order| {
         json!({"ok": true, "record": record_value(&order)})
     })
+}
+
+fn pending_value(item: &PendingCleanup) -> Value {
+    json!({"id": item.id, "group": item.group, "error": item.error})
 }
 
 fn orders_value(orders: Vec<Value>) -> Value {

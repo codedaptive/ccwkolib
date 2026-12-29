@@ -53,15 +53,23 @@ pub(crate) fn build_action(
             report,
         },
         Command::Evaluate => Action::Evaluate {
-            transition: required(flags, "--transition")?,
-            parent: required(flags, "--parent")?,
-            revision: required(flags, "--revision")?,
-            scope: required(flags, "--scope")?,
-            policy: required(flags, "--policy")?,
+            transition: required(flags, "evaluate", "--transition")?,
+            parent: required(flags, "evaluate", "--parent")?,
+            revision: required(flags, "evaluate", "--revision")?,
+            scope: required(flags, "evaluate", "--scope")?,
+            policy: required(flags, "evaluate", "--policy")?,
             revision_of: revisions(all(flags, "--revision-of"))?,
             results: single(flags, "--results"),
             order: single(flags, "--order"),
         },
+        Command::Feature => Action::Feature { parent: id },
+        Command::AddDependency => Action::AddDependency {
+            consumer: id,
+            producer: required(flags, "add-dependency", "--depends-on")?,
+            report,
+        },
+        Command::CleanupPending => Action::CleanupPending,
+        Command::CleanupResolved => Action::CleanupResolved { id, report },
         Command::Show => Action::Show { id },
         Command::List => match single(flags, "--set") {
             Some(name) => Action::Set(SetAction::ListSet { name }),
@@ -89,6 +97,7 @@ fn cut_request(id: String, flags: &mut Flags) -> Result<CutRequest, Reply> {
         id,
         group: text(flags, "--group"),
         parent: single(flags, "--parent"),
+        dependencies: all(flags, "--depends-on"),
         attempt_of: single(flags, "--attempt-of"),
         goal: single(flags, "--goal"),
         done_when: single(flags, "--done-when"),
@@ -124,8 +133,8 @@ fn revisions(values: Vec<String>) -> Result<Vec<(String, String)>, Reply> {
     Ok(pairs)
 }
 
-fn required(flags: &mut Flags, name: &str) -> Result<String, Reply> {
-    single(flags, name).ok_or_else(|| usage_reply(&format!("evaluate requires {name}")))
+fn required(flags: &mut Flags, command: &str, name: &str) -> Result<String, Reply> {
+    single(flags, name).ok_or_else(|| usage_reply(&format!("{command} requires {name}")))
 }
 
 fn single(flags: &mut Flags, name: &str) -> Option<String> {
