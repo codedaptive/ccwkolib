@@ -1,6 +1,6 @@
 use crate::lifecycle::State;
 
-pub(crate) fn state_name(state: State) -> &'static str {
+pub fn state_name(state: State) -> &'static str {
     match state {
         State::Cut => "cut",
         State::Joined => "joined",

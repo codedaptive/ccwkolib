@@ -14,11 +14,15 @@ mod history_from_value;
 mod history_value;
 mod io_store_error;
 mod ledger;
+mod ledger_add_dependency;
 mod ledger_apply;
+mod ledger_cleanup_pending;
+mod ledger_cleanup_resolved;
 mod ledger_cut;
 mod ledger_evaluate;
 mod ledger_fail_landing;
 mod ledger_failures;
+mod ledger_feature;
 mod ledger_list;
 mod ledger_need;
 mod ledger_open;
@@ -72,34 +76,24 @@ mod evaluate_policy_tests;
 mod evaluation_value_tests;
 #[cfg(test)]
 mod io_store_error_tests;
-#[cfg(test)]
-mod ledger_apply_tests;
-#[cfg(test)]
-mod ledger_cut_tests;
-#[cfg(test)]
-mod ledger_evaluate_tests;
-#[cfg(test)]
-mod ledger_fail_landing_tests;
-#[cfg(test)]
-mod ledger_failures_tests;
-#[cfg(test)]
-mod ledger_list_tests;
-#[cfg(test)]
-mod ledger_open_tests;
-#[cfg(test)]
-mod ledger_read_tests;
-#[cfg(test)]
-mod ledger_result_tests;
-#[cfg(test)]
-mod ledger_set_end_tests;
-#[cfg(test)]
-mod ledger_set_holding_tests;
-#[cfg(test)]
-mod ledger_set_members_tests;
-#[cfg(test)]
-mod ledger_set_name_tests;
-#[cfg(test)]
-mod ledger_set_tests;
+#[cfg(test)] mod ledger_add_dependency_tests;
+#[cfg(test)] mod ledger_apply_tests;
+#[cfg(test)] mod ledger_cleanup_pending_tests;
+#[cfg(test)] mod ledger_cleanup_resolved_tests;
+#[cfg(test)] mod ledger_cut_tests;
+#[cfg(test)] mod ledger_evaluate_tests;
+#[cfg(test)] mod ledger_fail_landing_tests;
+#[cfg(test)] mod ledger_failures_tests;
+#[cfg(test)] mod ledger_feature_tests;
+#[cfg(test)] mod ledger_list_tests;
+#[cfg(test)] mod ledger_open_tests;
+#[cfg(test)] mod ledger_read_tests;
+#[cfg(test)] mod ledger_result_tests;
+#[cfg(test)] mod ledger_set_end_tests;
+#[cfg(test)] mod ledger_set_holding_tests;
+#[cfg(test)] mod ledger_set_members_tests;
+#[cfg(test)] mod ledger_set_name_tests;
+#[cfg(test)] mod ledger_set_tests;
 #[cfg(test)]
 mod open_order_value_tests;
 #[cfg(test)]
@@ -118,11 +112,15 @@ pub use evaluation_request::EvaluationRequest;
 pub use evaluation_value::evaluation_value;
 pub use file_store::FileStore;
 pub use ledger::Ledger;
+pub use ledger_add_dependency::ledger_add_dependency;
 pub use ledger_apply::ledger_apply;
+pub use ledger_cleanup_pending::ledger_cleanup_pending;
+pub use ledger_cleanup_resolved::ledger_cleanup_resolved;
 pub use ledger_cut::ledger_cut;
 pub use ledger_evaluate::ledger_evaluate;
 pub use ledger_fail_landing::ledger_fail_landing;
 pub use ledger_failures::ledger_failures;
+pub use ledger_feature::ledger_feature;
 pub use ledger_list::ledger_list;
 pub use ledger_need::ledger_need;
 pub use ledger_open::ledger_open;
@@ -141,6 +139,7 @@ pub use record_value::record_value;
 pub use set_members_value::set_members_value;
 pub use set_value::set_value;
 pub use settings::Settings;
+pub use state_name::state_name;
 pub use stopped_batch::StoppedBatch;
 pub use store::Store;
 pub use store_error::StoreError;

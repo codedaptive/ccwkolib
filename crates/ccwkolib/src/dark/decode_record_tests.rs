@@ -41,6 +41,7 @@ fn full_order() -> WorkOrder {
         id: "wo-1".into(),
         group: "lib".into(),
         parent: Some("wo-0".into()),
+        dependencies: vec!["producer-a".into(), "producer-b".into()],
         attempt_of: Some("wo-00".into()),
         goal: "say \"hi\"\nthen stop".into(),
         done_when: "done".into(),
@@ -86,6 +87,7 @@ fn literal_order() -> WorkOrder {
         id: "wo-1".into(),
         group: "lib".into(),
         parent: None,
+        dependencies: vec![],
         attempt_of: None,
         goal: "g".into(),
         done_when: "d".into(),
@@ -148,7 +150,9 @@ fn step_orders() -> Vec<(&'static str, WorkOrder)> {
         ("withdraw", State::Withdrawn, withdraw, Priority::Routine),
     ];
     let cut = order_at(State::Cut, HistoryEvent::Cut, Priority::Routine);
-    std::iter::once(("cut", cut))
+    let resolved = order_at(State::Closed, HistoryEvent::CleanupResolved, Priority::Routine);
+    [("cut", cut), ("cleanup resolved", resolved)]
+        .into_iter()
         .chain(steps.map(|(name, state, step, priority)| {
             (name, order_at(state, HistoryEvent::Step(step), priority))
         }))
@@ -165,8 +169,11 @@ fn decode_record_reads_whole_records_only() {
             .replacen(r#"{"id""#, &format!(r#"{{"results":{results},"id""#), 1)
             .into_bytes()
     };
+    let mut invalid: serde_json::Value = serde_json::from_str(VALID).unwrap();
+    invalid["dependencies"] = serde_json::json!(["producer", null]);
     let mut rows = vec![
         ("round trip", encode_record(&full_order()), Ok(full_order())),
+        ("malformed dependencies", invalid.to_string().into_bytes(), torn.clone()),
         ("no results key", VALID.into(), Ok(literal_order())),
         ("empty results", with_results("[]"), Ok(literal_order())),
         ("results not an array", with_results("{}"), torn.clone()),
