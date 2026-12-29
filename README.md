@@ -53,6 +53,12 @@ The evaluation returns `"ok": true`, `"eligible": true` and a `satisfied` verdic
 
 Policy requirement alternatives and reporter keys must use the [§3 ID form](SPEC.md#3-the-work-order-record); whitespace is not trimmed, so an alternative such as `zone-test| review` is refused as `bad-policy`. When deciding results tie on both time and outcome, the first stored result wins; request-supplied results follow stored results in their supplied order.
 
+### Track a feature and its dependencies
+
+Cut a feature parent and direct children as ordinary work orders. For a child that needs another child, repeat `--depends-on` for each existing sibling producer. You can also record a discovered edge with `ccwko add-dependency B --depends-on A --at <time> --actor <actor>`. Query `ccwko feature P --store "$store" --json` to see children, unmet dependencies and `parent_ready`. A successful response can still have `parent_ready: false`; withdrawn children remain visible, and a withdrawn producer does not satisfy a dependency. Membership does not create a landing set or prevent independent children from closing.
+
+A `close --clean-failed <error>` still closes its order. `ccwko cleanup-pending --store "$store" --json` lists outstanding failed cleanup; after completing it, record `ccwko cleanup-resolved B --at <time> --actor <actor> --store "$store" --json`. Resolution and repeated close preserve the original failure history. See [the feature contract](SPEC.md#9c-feature-children-dependencies-and-cleanup).
+
 ## What closes a work order?
 
 A **zone** is the parent area where a team integrates a change. A work order ends there. Promotion of the parent to a wider release branch is a separate decision.
@@ -75,7 +81,7 @@ Pin the integrated source in your application's `Cargo.toml`. The crate is avail
 
 ```toml
 [dependencies]
-ccwkolib = { git = "https://github.com/codedaptive/ccwkolib", rev = "cbd8b1ccb3a65f2b253f83ad2e60ee0e8ffed695" }
+ccwkolib = { git = "https://github.com/codedaptive/ccwkolib", rev = "5048ea8bce84ed9187bbe9ff3083f0ba49849819" }
 ```
 
 ```rust
@@ -86,6 +92,7 @@ fn main() {
         id: "parser-17".into(),
         group: "parser".into(),
         parent: None,
+        dependencies: vec![],
         attempt_of: None,
         goal: Some("Handle an empty input".into()),
         done_when: Some("The empty-input regression passes".into()),

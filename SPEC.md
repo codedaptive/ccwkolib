@@ -51,7 +51,8 @@ Test cases: `disabled_entry_points_touch_no_store`, `disabled_needs_no_configura
 |---|---|---|
 | `id` | Work-order identity, unique in the store ignoring letter case, independent of any branch or folder. It is 1-128 ASCII letters, digits, `.`, `_` or `-`, and does not start with `.`; anything else is refused with `bad-id`. An id that differs from a stored one only in case is refused with `id-clash`, on every disk. | Dan `wo`; Wuji `request` |
 | `group` | Caller-defined grouping (Dan: the zone). No fixed hierarchy. | Dan `zone`; Wuji `zone` |
-| `parent` | Optional link to another work order | Wuji `FolderRecord.parent` |
+| `parent` | Optional link to another work order; feature membership uses this link (§9c) | Wuji `FolderRecord.parent` |
+| `dependencies` | Direct producer work-order ids for a feature child; absent reads as empty (§9c) | Feature graph |
 | `attempt_of` | Optional link to the work order this one retries | Wuji folders attempts (d0152587d, pending read) |
 | `goal`, `done_when` | The cut's goal and completion condition | Dan 2.x SPEC v5.5 §4 |
 | `declared_paths` | Scope declared at the cut | Wuji `work_order_paths` |
@@ -195,7 +196,7 @@ runs against both.
 6. An order's `results` (§9b) are part of its record, so appending a result is one whole-record write under rule 1:
    a reader sees the record with or without the new result, never part of it.
 
-The Rust `Store` trait exposes `exists`, `create_if_missing`, `read_all`, `read`, `write`, `read_sets`, `read_set`,
+The Rust `Store` trait exposes `exists`, `create_if_missing`, `read_all`, `read_all_strict`, `read`, `write`, `read_sets`, `read_set`,
 `write_set`, `hold` and `write_batch`. `hold` runs a closure with
 mutable access to the store; ledger cut, apply and need hold it across their reads and writes. `FileStore` uses a
 `.lock` file for this hold; `MemoryStore` runs the closure directly. This does not settle the broader concurrency
@@ -340,7 +341,7 @@ both confirm this is enough.
 
 `ccwko` accepts `--store <folder>` and `--json`; it emits JSON even without `--json`. It implements `cut`, `join`,
 `zone-test-pass`, `push-verified`, `close`, `withdraw`, `need`, `fail-landing`, `show`, `list`, `failures`, `set-name`,
-`set-end`, `result` and `evaluate` (the last two in §9b). `set-name` takes repeated `--member <group>/<work_order>` arguments and `--at`; `set-end` takes `--at`.
+`set-end`, `result`, `evaluate`, `feature`, `add-dependency`, `cleanup-pending` and `cleanup-resolved` (promotion in §9b; feature and cleanup in §9c). `set-name` takes repeated `--member <group>/<work_order>` arguments and `--at`; `set-end` takes `--at`.
 `list --set <name>` reads a set with its members' records, and `join --set <name>` names the set for the join.
 The library provides the read, list, set-member and failure ledger calls that the command maps.
 
@@ -366,7 +367,7 @@ The library provides the read, list, set-member and failure ledger calls that th
    `group-in-other-set`, `evidence-missing` (a required evidence field, time or actor is blank or absent),
 `store-not-named` (enabled with no store named), `bad-time` (a reported time not in the §3 form), `bad-id` (an id outside the §3 form), `id-clash` (an id equal to
 a stored one ignoring case), `set-ended`, `set-mismatch` (§8 rule 5), `set-open` (§8 rule 3), `bad-outcome`, `bad-policy`, `bad-results`,
-`transition-unknown`, `result-exists`, `supersedes-unknown` (§9b). A new rule adds a new id and never renames one.
+`transition-unknown`, `result-exists`, `supersedes-unknown` (§9b), `bad-dependency` (§9c). A new rule adds a new id and never renames one.
 2. **Bulk read.** One `list` call returns every open work order with its state, partners, last outcomes and gaps;
    `list --set <name>` returns that landing set whole, members with their records, and exits 4 if it was never
    named. A member whose work order the store does not hold yet (a set may be named before its members are cut), or
@@ -618,6 +619,20 @@ after an old pass (`fail_at_current_after_old_pass`) and an equal-time failure (
 Dan 2.x asked for. Dan 1.x calls a last combined run that did not pass `stale` (needs a rerun); here it is `failed`.
 Both are ineligible. Wuji's own name rule (lowercase, digits and `-`, 1-40) is narrower than the §3 id form; every
 Dan and Wuji evidence name fits both.
+
+## 9c. Feature children, dependencies and cleanup
+
+A feature is an ordinary parent work order and its direct children, linked by `parent` (§3). Membership does not create a landing set, reserve a group, make siblings partners, or gate lifecycle transitions. A child may close independently. For example, with A → B → D and independent C, C may close alone; closing A satisfies B's edge but not D's edge to B. Promotion policy (§9b) remains separate: Dan supplies validity keys for the actual affected inputs, including relevant producer revisions, both when recording and evaluating results. The library does not inspect repositories, run work or retry cleanup.
+
+Cut P normally, then cut a child with `ccwko cut B --parent P --group Z --goal <goal> --done-when <done> --at <time> --actor <actor> [--depends-on A]...`. Each dependency names a distinct existing direct child of P, directed from producer A to consumer B. Dependency-bearing cuts require an existing parent and reject a missing or foreign producer, self-reference or duplicates as `bad-dependency` without a write. Malformed ids are `bad-id` where checked. A parent-only cut retains the existing parent-link behaviour without a new parent lookup. Existing records without `dependencies` read as an empty list.
+
+A dependency discovered after cut is recorded with `ccwko add-dependency B --depends-on A --at <time> --actor <actor> [--evidence <ref>]...`, or Rust `ledger_add_dependency`. Under the store hold it appends the edge and a reported history entry without recutting or changing the consumer's state, partners or prior results. New edges are accepted in `cut`, `joined`, `zone_tested` and `pushed`. A valid retry of an existing edge succeeds unchanged, including after the consumer ends; a new edge on `closed` or `withdrawn` is `transition-not-allowed`. A missing consumer is not found; an invalid sibling or direct or transitive cycle is `bad-dependency`. A refusal writes nothing.
+
+`ccwko feature P --json` returns `{"ok":true,"parent":"P","children":[{"id":"B","group":"Z","state":"cut","dependencies":["A"],"unmet_dependencies":["A"],"cleanup_pending":false}],"parent_ready":false}`. Rust exposes `feature_status` over supplied records and `ledger_feature` over the store. Children and dependency ids are sorted; only direct children appear, including withdrawn children. A direct dependency is unmet until its producer is `closed`; withdrawal does not satisfy it. `parent_ready` is true only when there is at least one non-withdrawn direct child and every non-withdrawn child is closed with no unmet dependencies. The parent's own state does not count. No children or only withdrawn children yields false. A successful false answer exits 0; callers must inspect `parent_ready`. An absent parent exits 4 and a store fault exits 5.
+
+Feature reads use a strict scan: a torn or vanished record or another scan error is a store fault, not an incomplete readiness answer. This differs from the permissive bulk list in §5. The ledger's dependency addition and cleanup-pending query also use strict scans.
+
+A `close` with `--clean-failed <error>` still closes the order (§4) and leaves a cleanup obligation, without preventing readiness. `ccwko cleanup-pending --json` reports `{"ok":true,"pending":[{"id":"B","group":"Z","error":"..."}]}` across orders; Rust exposes `cleanup_pending` and `ledger_cleanup_pending`. After the caller resolves cleanup, `ccwko cleanup-resolved B --at <time> --actor <actor> [--evidence <ref>]...` or `ledger_cleanup_resolved` records the resolution once. It preserves the original failure in history; a repeat resolution with a valid report is unchanged, as is a repeated close, and neither silently clears an unresolved failure. Cleanup resolution does not change readiness or the order's state. The caller owns cleanup and retries.
 
 ## 10. Provenance
 
