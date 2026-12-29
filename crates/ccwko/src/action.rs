@@ -31,6 +31,7 @@ pub enum Action {
         results: Option<String>,
         order: Option<String>,
     },
+    Correction { input: String },
     Feature { parent: String },
     AddDependency { consumer: String, producer: String, report: Report },
     CleanupPending,

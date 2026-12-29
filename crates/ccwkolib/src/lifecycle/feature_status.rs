@@ -45,6 +45,7 @@ fn feature_child(order: &WorkOrder, closed: &BTreeSet<&str>) -> FeatureChild {
         id: order.id.clone(),
         group: order.group.clone(),
         state: order.state,
+        attempt_of: order.attempt_of.clone(),
         dependencies,
         unmet_dependencies,
         cleanup_pending: pending_cleanup_error(order).is_some(),

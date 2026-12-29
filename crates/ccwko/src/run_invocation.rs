@@ -1,3 +1,4 @@
+use crate::correction_reply::correction_reply;
 use crate::evaluate_reply::evaluate_reply;
 use crate::feature_reply::feature_reply;
 use crate::set_reply::set_reply;
@@ -12,6 +13,9 @@ use ccwkolib::{
 use serde_json::{json, Value};
 
 pub fn run_invocation(invocation: Invocation) -> Reply {
+    if let Action::Correction { input } = invocation.action {
+        return correction_reply(&input);
+    }
     let settings = Settings { mode: Mode::On, store: invocation.store };
     if let Action::Evaluate {
         transition, parent, scope, revision, revision_of, policy, results, order,
@@ -66,7 +70,9 @@ fn run_action(ledger: &mut Ledger<FileStore>, action: Action) -> Reply {
             };
             record_reply(ledger_result(ledger, &id, result), &id)
         }
-        Action::Evaluate { .. } => unreachable!("evaluate is dispatched before opening the store"),
+        Action::Evaluate { .. } | Action::Correction { .. } => {
+            unreachable!("evaluate and correction are dispatched before opening the store")
+        }
         Action::Feature { parent } => feature_reply(ledger_feature(ledger, &parent), &parent),
         Action::AddDependency { consumer, producer, report } => {
             record_reply(ledger_add_dependency(ledger, &consumer, &producer, report), &consumer)

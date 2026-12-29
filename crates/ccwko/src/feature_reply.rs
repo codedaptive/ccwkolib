@@ -18,6 +18,7 @@ fn child_value(child: &FeatureChild) -> Value {
         "id": child.id,
         "group": child.group,
         "state": state_name(child.state),
+        "attempt_of": child.attempt_of,
         "dependencies": child.dependencies,
         "unmet_dependencies": child.unmet_dependencies,
         "cleanup_pending": child.cleanup_pending,

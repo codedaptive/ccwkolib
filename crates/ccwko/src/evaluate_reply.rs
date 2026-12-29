@@ -1,10 +1,10 @@
-use crate::{answer_reply, usage_reply, Reply};
+use crate::read_text::read_text;
+use crate::{answer_reply, Reply};
 use ccwkolib::{
     evaluate_policy, evaluation_value, ledger_evaluate, ledger_open, Answer, EvaluationRequest,
     FileStore, Revisions, Settings,
 };
 use serde_json::{json, Value};
-use std::fs;
 
 pub(crate) fn evaluate_reply(
     settings: Settings,
@@ -41,9 +41,4 @@ pub(crate) fn evaluate_reply(
         ),
         failed => answer_reply(failed, "", |_| Value::Null),
     }
-}
-
-fn read_text(flag: &str, path: &str) -> Result<String, Reply> {
-    fs::read_to_string(path)
-        .map_err(|error| usage_reply(&format!("cannot read {flag} {path}: {error}")))
 }

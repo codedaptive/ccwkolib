@@ -11,6 +11,8 @@ impl FlagKind {
     pub(crate) fn of(command: Command, flag: &str) -> Option<FlagKind> {
         match (command, flag) {
             (_, "--json") | (Command::Close, "--removed") => Some(FlagKind::Bare),
+            (Command::Correction, "--input") => Some(FlagKind::Single),
+            (Command::Correction, _) => None,
             (_, "--store")
             | (Command::Join | Command::List, "--set")
             | (Command::SetName | Command::SetEnd, "--at") => Some(FlagKind::Single),

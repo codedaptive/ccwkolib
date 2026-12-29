@@ -8,11 +8,7 @@ use std::collections::BTreeMap;
 
 type Flags = BTreeMap<String, Vec<String>>;
 
-pub(crate) fn build_action(
-    command: Command,
-    id: String,
-    flags: &mut Flags,
-) -> Result<Action, Reply> {
+pub(crate) fn build_action(command: Command, id: String, flags: &mut Flags) -> Result<Action, Reply> {
     let report = Report {
         at: text(flags, "--at"),
         actor: text(flags, "--actor"),
@@ -61,6 +57,9 @@ pub(crate) fn build_action(
             revision_of: revisions(all(flags, "--revision-of"))?,
             results: single(flags, "--results"),
             order: single(flags, "--order"),
+        },
+        Command::Correction => Action::Correction {
+            input: required(flags, "correction", "--input")?,
         },
         Command::Feature => Action::Feature { parent: id },
         Command::AddDependency => Action::AddDependency {

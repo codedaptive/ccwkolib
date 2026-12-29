@@ -10,6 +10,7 @@ pub(crate) enum Command {
     FailLanding,
     Result,
     Evaluate,
+    Correction,
     Feature,
     AddDependency,
     CleanupPending,

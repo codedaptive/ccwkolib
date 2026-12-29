@@ -14,14 +14,32 @@ fn feature_status_reports_sorted_direct_children_and_readiness() {
         id: id.into(),
         group: "lib".into(),
         state,
+        attempt_of: None,
         dependencies: dependencies.iter().map(|id| id.to_string()).collect(),
         unmet_dependencies: unmet.iter().map(|id| id.to_string()).collect(),
         cleanup_pending: false,
     };
     let parent = || order("P", None, &[], State::Cut);
     let (closed, open) = (State::Closed, State::Pushed);
+    let mut recut = order("A-02", Some("P"), &["B"], closed);
+    recut.attempt_of = Some("A-01".into());
     for (label, orders, parent_ready, children) in [
         ("no children", vec![parent()], false, vec![]),
+        (
+            "withdrawn predecessor is not a dependency",
+            vec![
+                parent(),
+                order("A-01", Some("P"), &["B"], State::Withdrawn),
+                recut,
+                order("B", Some("P"), &[], closed),
+            ],
+            true,
+            vec![
+                child("A-01", State::Withdrawn, &["B"], &[]),
+                FeatureChild { attempt_of: Some("A-01".into()), ..child("A-02", closed, &["B"], &[]) },
+                child("B", closed, &[], &[]),
+            ],
+        ),
         (
             "open producer",
             vec![

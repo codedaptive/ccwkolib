@@ -25,6 +25,13 @@ fn usage_errors_are_refused() {
         &["show", "a", "b"],
         &["list", "a"],
         &["failures", "a"],
+        &["correction"],
+        &["correction", "--input"],
+        &["correction", "--input", "--json"],
+        &["correction", "--input", "a", "--input", "b"],
+        &["correction", "a", "--input", "file"],
+        &["correction", "--input", "file", "--store", "s"],
+        &["correction", "--input", "file", "--actor", "dan"],
         &["feature"],
         &["feature", "p", "--actor", "dan"],
         &["add-dependency", "--depends-on", "A", "--at", "t", "--actor", "dan"],
@@ -272,6 +279,18 @@ fn each_command_parses_its_flags() {
         stored.extend(words(&["--json", "--store", "s"]));
         let named = Invocation { store: Some("s".into()), action };
         assert_eq!(parse_args(&stored), Ok(named), "{args:?} with a store");
+    }
+}
+
+#[test]
+fn correction_parses_input_with_or_without_json() {
+    let cases: &[&[&str]] = &[
+        &["correction", "--input", "input.json"],
+        &["correction", "--input", "input.json", "--json"],
+    ];
+    for args in cases {
+        let action = Action::Correction { input: "input.json".into() };
+        assert_eq!(parse_args(&words(args)), Ok(Invocation { store: None, action }), "{args:?}");
     }
 }
 

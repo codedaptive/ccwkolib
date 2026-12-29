@@ -29,6 +29,39 @@ fn close(store: &Path, id: &str, removal: &[&str]) {
 }
 
 #[test]
+fn feature_reports_recut_predecessor_and_explicit_links() {
+    let store = temp_path();
+    assert_eq!(cut(&store, "P").0, 0);
+    assert_eq!(child(&store, "producer", Some("P"), &[]).0, 0);
+    assert_eq!(child(&store, "P-b", Some("P"), &["producer"]).0, 0);
+    assert_eq!(child(&store, "P-c", Some("P"), &[]).0, 0);
+    close(&store, "P-b", &["--removed"]);
+    let recut = action(&store, "cut", "P-b-01", &[
+        "--group", "lib", "--goal", "deliver", "--done-when", "verified",
+        "--parent", "P", "--depends-on", "producer", "--attempt-of", "P-b",
+    ]);
+    assert_eq!(recut.0, 0, "{}", recut.1);
+    let (code, report) = feature(&store, "P");
+    assert_eq!(code, 0, "{report}");
+    assert_eq!(report["parent"], "P");
+    let children = report["children"].as_array().unwrap();
+    assert_eq!(children.iter().map(|item| item["id"].as_str().unwrap()).collect::<Vec<_>>(),
+        vec!["P-b", "P-b-01", "P-c", "producer"]);
+    for (id, predecessor, dependencies) in [
+        ("P-b", json!(null), json!(["producer"])),
+        ("P-b-01", json!("P-b"), json!(["producer"])),
+        ("P-c", json!(null), json!([])),
+        ("producer", json!(null), json!([])),
+    ] {
+        let child = children.iter().find(|item| item["id"] == id).unwrap();
+        assert_eq!(child.get("attempt_of"), Some(&predecessor), "{id}: {child}");
+        assert_eq!(child["dependencies"], dependencies, "{id}");
+        assert_eq!(child["unmet_dependencies"], dependencies, "{id}");
+    }
+    fs::remove_dir_all(store).unwrap();
+}
+
+#[test]
 fn feature_reports_direct_children_and_readiness() {
     let store = temp_path();
     assert_eq!(cut(&store, "P").0, 0);

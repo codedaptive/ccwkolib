@@ -1,9 +1,14 @@
+pub mod correction;
 pub mod dark;
 pub mod lifecycle;
 pub mod promotion;
 pub mod scope;
 pub mod sets;
 
+pub use correction::{
+    decide_correction, decode_correction, CorrectionDecision, CorrectionDisposition,
+    CorrectionRequest, RejectionEntry,
+};
 pub use dark::{
     decode_results, evaluate_policy, evaluation_value, ledger_add_dependency, ledger_apply,
     ledger_cleanup_pending, ledger_cleanup_resolved, ledger_cut, ledger_evaluate,

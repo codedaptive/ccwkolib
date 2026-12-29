@@ -11,6 +11,7 @@ const COMMANDS: &[(&str, Command)] = &[
     ("fail-landing", Command::FailLanding),
     ("result", Command::Result),
     ("evaluate", Command::Evaluate),
+    ("correction", Command::Correction),
     ("feature", Command::Feature),
     ("add-dependency", Command::AddDependency),
     ("cleanup-pending", Command::CleanupPending),
