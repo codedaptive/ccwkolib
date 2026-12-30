@@ -14,7 +14,7 @@
 
 A worker finishes a change and its local tests pass. Has the change reached the parent branch? Did the tests cover the revision that landed? Has anyone checked what the remote actually holds?
 
-`ccwkolib` records those answers separately. Rust applications can call the library directly. Python programs and shell scripts can use **`ccwko`**, the JSON command-line client. Both use the same lifecycle rules.
+`ccwkolib` records those answers separately. Rust applications can call the library directly. Python programs can use the optional native `ccwkolib` module in process; Python programs and shell scripts can also use **`ccwko`**, the JSON command-line client. These interfaces use the same Rust lifecycle rules; the CLI's arguments, JSON and exit codes are unchanged.
 
 ## Try the CLI
 
@@ -120,6 +120,29 @@ fn main() {
     assert_eq!(order.id, "parser-17");
 }
 ```
+
+## Use the native Python module
+
+The private `ccwkolib-python` extension imports as `ccwkolib`, version `0.1.0`, on Python 3.11 or later. Its initial six operations are `open_orders`, `record_result`, `evaluate`, `close`, `cleanup_pending` and `cleanup_resolved`. They call Rust in process and return Python lists and dictionaries rather than CLI envelopes. See [the native interface contract](SPEC.md#9a-language-and-interface) for signatures, typed errors and result semantics. Importing does not open a store; evaluation without an order needs no store. An ineligible evaluation returns normally, so check `eligible`.
+
+For offline, project-local use, build a wheel from the checkout with a staged Cargo cache, pinned maturin 1.9.4 and explicit absolute tool and artifact paths. No global installation is needed. From the repository root:
+
+```sh
+make -f native-package.mk native-wheel \
+  PYTHON=/absolute/path/to/python3 MATURIN=/absolute/path/to/maturin \
+  CARGO=/absolute/path/to/cargo CARGO_HOME=/absolute/path/to/staged-cargo-home \
+  ARTIFACT_DIR=/absolute/path/outside/checkout
+```
+
+The command prints `WHEEL=<absolute path>`. To check it, run the following with that path; it creates an isolated virtual environment under the external artifact directory and installs the wheel without an index or dependencies:
+
+```sh
+make -f native-package.mk native-import \
+  PYTHON=/absolute/path/to/python3 WHEEL=/absolute/path/to/ccwkolib.whl \
+  ARTIFACT_DIR=/absolute/path/outside/checkout
+```
+
+Use a compatible wheel in a project's own virtual environment with `python -m pip install --no-index --no-deps /absolute/path/to/ccwkolib.whl`. Wheel tags determine interpreter and platform compatibility; the build config uses PyO3's `abi3-py311`, but a particular target is established by its built artifact and import check. The Rust integration remains optional and default-off as described in [§2](SPEC.md#2-optional-use-dark-by-default).
 
 ## Choose the pieces you need
 
