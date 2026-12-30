@@ -1,9 +1,16 @@
 [package]
 name = "ccwkolib"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
+description = "Work-order records and lifecycle rules for Code Chi: scope, partners, landing sets, promotion policy and correction decisions."
 license = "MIT"
-publish = false
+publish = ["crates-io"]
+include = [
+    "/src/**/*.rs",
+    "!/src/**/*_tests.rs",
+    "/LICENSE.md",
+    "/NOTICE",
+]
 
 [dependencies]
 serde = "1"
