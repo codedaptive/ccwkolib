@@ -331,13 +331,22 @@ failed landings.
 
 ## 9a. Language and interface
 
-ccwkolib is written in Rust (Bob, 2026-12-25, creator #78). The workspace holds the library crate `ccwkolib`, which
-holds every rule, and the command `ccwko`, which only maps arguments and JSON. No logic lives in `ccwko`. There is no
-Python binding and no parallel adapter.
+Rust ccwkolib owns the work-order rules and store. The optional native Python module ccwkolib calls the public Rust API in process for open orders, result recording, evaluation, close and cleanup. The ccwko CLI remains available for agents, diagnostics and scripts with unchanged arguments, JSON and exit codes. Neither interface implements policy or retries through the other.
 
-Both Dans call `ccwko` the way they call `ccwuji` today (Dan 1.x `lib/dan/adapters/wuji.py:35-84`, Dan 2.x
-`:34-64`): argv with `--json`, one JSON answer on stdout, a stable exit code. Dan 1.x Orc #54506 and Dan 2.x #9438
-both confirm this is enough.
+The private `ccwkolib-python` extension distributes and imports as `ccwkolib` version `0.1.0`, for Python 3.11 and later. Its initial surface is:
+
+```python
+open_orders(store) -> list[dict]
+record_result(store, order, *, result_id, name, outcome, revision, scope, at, actor, evidence=(), supersedes=None) -> dict
+evaluate(*, transition, parent, scope, revision, policy_json, revision_of=None, results_json=None, order=None, store=None) -> dict
+close(store, order, *, at, actor, removed=False, kept=None, clean_failed=None, evidence=()) -> dict
+cleanup_pending(store) -> list[dict]
+cleanup_resolved(store, order, *, at, actor, evidence=()) -> dict
+```
+
+These calls return native lists and dictionaries, not CLI envelopes; evaluation has no `ok` field and includes `state` only when an order is supplied. An ineligible evaluation is a successful return; inspect `eligible`. Strings are UTF-8; `evidence` and `kept` are ordered sequences of strings, and `revision_of` maps strings to strings. `policy_json` and `results_json` are JSON text, not paths. Supply `order` and `store` together or neither; importing the module and evaluating without an order open no store. Close takes exactly one of `removed=True`, nonempty `kept`, or `clean_failed`. Close and cleanup resolution record caller-reported outcomes; they do not perform cleanup. Exact result retries and repeated close or cleanup resolution retain their existing §9b and §9c behavior.
+
+Python call-shape and type errors raise `TypeError`. Invalid argument combinations raise `UsageError` (`ValueError`); domain refusals raise `RuleError` (`ValueError`) with `rule`; a missing order raises `NotFoundError` (`LookupError`); and a store fault raises `StoreError` (`OSError`) with `kind` of `torn`, `access`, or `io`. These module exceptions expose `reason`. The Rust compiled-out, default-off and enabled modes remain as specified in §2.
 
 `ccwko` accepts `--store <folder>` for store-backed commands and `--json`; it emits JSON even without `--json`. It implements `cut`, `join`,
 `zone-test-pass`, `push-verified`, `close`, `withdraw`, `need`, `fail-landing`, `show`, `list`, `failures`, `set-name`,
@@ -389,8 +398,7 @@ files, and one read per cut at plan-check.
 
 Budget: lead start calls `list` on its critical path, so `list` over a realistic fixture store is a validation
 measure. The orchestrator sets its threshold from the Dan 2.x lead-start estimate, and the lib lane writes it in the
-validation group. No unit or zone test measures speed. A validation result over threshold is the only case for a
-binding, and a binding would sit on the same crate.
+validation group. No unit or zone test measures speed. The list latency budget measures performance; it does not gate the native interface.
 
 Test cases: `refused_transition_exits_nonzero_with_rule`, `refused_transition_leaves_record`,
 `list_returns_all_open_in_one_call`, `list_includes_partners_outcomes_and_gaps`, `show_unknown_id_refused`,
