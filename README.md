@@ -16,60 +16,6 @@ A worker finishes a change and its local tests pass. Has the change reached the 
 
 `ccwkolib` records those answers separately. Rust applications can call the library directly. Python programs and shell scripts can use **`ccwko`**, the JSON command-line client. Both use the same lifecycle rules.
 
-## Try the CLI
-
-From the repository root, use a stable Rust toolchain and a POSIX shell. The example puts its records in a fresh temporary directory and leaves your repository untouched apart from Cargo build output.
-
-```sh
-cargo build --locked -p ccwko
-store=$(mktemp -d)
-target/debug/ccwko cut parser-17 --store "$store" --json \
-  --group parser --goal "Handle an empty input" \
-  --done-when "The empty-input regression passes" \
-  --actor developer --at 2026-12-27T10:00:00Z
-target/debug/ccwko show parser-17 --store "$store" --json
-target/debug/ccwko list --store "$store" --json
-```
-
-`cut` creates the order. `show` returns its record, and `list` includes it among the open orders. A read requires an existing store. The first valid creation can initialize one.
-
-A caller that tries to record a verified push immediately after creation gets a refusal. The record stays unchanged. See the [CLI transition tests](crates/ccwko/tests/cli_transitions.rs) for the JSON response and exit-code checks.
-
-### Evaluate promotion eligibility
-
-Continuing with the order and `$store` above, record a result and evaluate it against a small caller-supplied policy:
-
-```sh
-printf '%s\n' '{"transitions":{"zone":{"default":["zone-test"]}}}' > "$store-policy.json"
-target/debug/ccwko result parser-17 --store "$store" --json \
-  --result-id test-1 --name zone-test --outcome pass \
-  --revision r1 --scope parser --at 2026-12-27T10:01:00Z --actor developer
-target/debug/ccwko evaluate --store "$store" --json --order parser-17 \
-  --transition zone --parent develop-1.0 --revision r1 --scope parser \
-  --policy "$store-policy.json"
-```
-
-The evaluation returns `"ok": true`, `"eligible": true` and a `satisfied` verdict for `zone-test`. It reports the order's state as `cut`: recording and evaluating a result do not advance its lifecycle. An ineligible evaluation also exits successfully, so callers must check `eligible`.
-
-Policy requirement alternatives and reporter keys must use the [§3 ID form](SPEC.md#3-the-work-order-record); whitespace is not trimmed, so an alternative such as `zone-test| review` is refused as `bad-policy`. When deciding results tie on both time and outcome, the first stored result wins; request-supplied results follow stored results in their supplied order.
-
-### Track a feature and its dependencies
-
-Cut a feature parent and direct children as ordinary work orders. For a child that needs another child, repeat `--depends-on` for each existing sibling producer. You can also record a discovered edge with `ccwko add-dependency B --depends-on A --at <time> --actor <actor>`. Query `ccwko feature P --store "$store" --json` to see children, each child's immediate predecessor as `attempt_of` (or null), unmet dependencies and `parent_ready`. A successful response can still have `parent_ready: false`; withdrawn children remain visible, and a withdrawn producer does not satisfy a dependency. Membership does not create a landing set or prevent independent children from closing.
-
-A `close --clean-failed <error>` still closes its order. `ccwko cleanup-pending --store "$store" --json` lists outstanding failed cleanup; after completing it, record `ccwko cleanup-resolved B --at <time> --actor <actor> --store "$store" --json`. Resolution and repeated close preserve the original failure history. See [the feature contract](SPEC.md#9c-feature-children-dependencies-and-cleanup).
-
-### Decide a numbered correction
-
-Supply a JSON file with the original part's root, the rejected submission, revision, threshold and ordered rejection history:
-
-```sh
-printf '%s\n' '{"root":"parser-17","submission_id":"s1","attempt_of":null,"revision":"r1","threshold":4,"history":[]}' > correction.json
-target/debug/ccwko correction --input correction.json --json
-```
-
-The store-free command proposes `parser-17-01` with disposition `issue`. It does not create a work order or dispatch anything; the caller keeps the history and acts on the answer. A saved decision replays unchanged, and at the threshold the disposition is `refer`. When cutting a feature-part successor, provide its immediate `--attempt-of`, group, parent and explicit dependencies. See [the correction contract](SPEC.md#9d-numbered-correction-decisions).
-
 ## What closes a work order?
 
 A **zone** is the parent area where a team integrates a change. A work order ends there. Promotion of the parent to a wider release branch is a separate decision.
@@ -86,13 +32,84 @@ An order can also be withdrawn before zone testing. Repeating a close or withdra
 
 The caller runs tests, performs Git operations and removes the checkout. The library checks the supplied records and decides whether a transition is valid. It cannot independently verify a remote or run a test suite.
 
+## Try the CLI
+
+From the repository root, use a stable Rust toolchain and a POSIX shell. The example puts its records in a fresh temporary directory and leaves your repository untouched apart from Cargo build output.
+
+```sh
+(
+set -eu
+cargo build --locked -p ccwko
+store=$(mktemp -d)
+target/debug/ccwko cut parser-17 --store "$store" --json \
+  --group parser --goal "Handle an empty input" \
+  --done-when "The empty-input regression passes" \
+  --actor developer --at 2026-12-27T10:00:00Z
+target/debug/ccwko show parser-17 --store "$store" --json
+target/debug/ccwko list --store "$store" --json
+)
+```
+
+`cut` creates the order. `show` returns its record, and `list` includes it among the open orders. A read requires an existing store. The first valid creation can initialize one.
+
+A caller that tries to record a verified push immediately after creation gets a refusal. The record stays unchanged. See the [CLI transition tests](crates/ccwko/tests/cli_transitions.rs) for the JSON response and exit-code checks.
+
+### Evaluate promotion eligibility
+
+From the repository root, build the client, create a disposable store, then record a result and evaluate it against a small caller-supplied policy:
+
+```sh
+(
+set -eu
+cargo build --locked -p ccwko
+work=$(mktemp -d)
+store="$work/store"
+target/debug/ccwko cut parser-17 --store "$store" --json \
+  --group parser --goal "Handle an empty input" \
+  --done-when "The empty-input regression passes" \
+  --actor developer --at 2026-12-27T10:00:00Z
+printf '%s\n' '{"transitions":{"zone":{"default":["zone-test"]}}}' > "$work/policy.json"
+target/debug/ccwko result parser-17 --store "$store" --json \
+  --result-id test-1 --name zone-test --outcome pass \
+  --revision r1 --scope parser --at 2026-12-27T10:01:00Z --actor developer
+target/debug/ccwko evaluate --store "$store" --json --order parser-17 \
+  --transition zone --parent develop-1.0 --revision r1 --scope parser \
+  --policy "$work/policy.json"
+)
+```
+
+The evaluation returns `"ok": true`, `"eligible": true` and a `satisfied` verdict for `zone-test`. It reports the order's state as `cut`: recording and evaluating a result do not advance its lifecycle. An ineligible evaluation also exits successfully, so callers must check `eligible`.
+
+Policy requirement alternatives and reporter keys must use the [§3 ID form](SPEC.md#3-the-work-order-record); whitespace is not trimmed, so an alternative such as `zone-test| review` is refused as `bad-policy`. When deciding results tie on both time and outcome, the first stored result wins; request-supplied results follow stored results in their supplied order.
+
+### Track a feature and its dependencies
+
+A feature parent and its direct children are ordinary work orders. Children can declare dependencies on sibling producers, including dependencies discovered later. Feature queries report children, their immediate predecessors, unmet dependencies and parent readiness. Withdrawn children remain visible, and a withdrawn producer does not satisfy a dependency. Membership does not create a landing set or prevent independent children from closing.
+
+A reported cleanup failure does not prevent closure. Callers can list outstanding failures and record their resolution; resolution and repeated close preserve the original failure history. See [the feature contract](SPEC.md#9c-feature-children-dependencies-and-cleanup).
+
+### Decide a numbered correction
+
+Supply a JSON file with the original part's root, the rejected submission, revision, threshold and ordered rejection history:
+
+```sh
+(
+set -eu
+cargo build --locked -p ccwko
+work=$(mktemp -d)
+printf '%s\n' '{"root":"parser-17","submission_id":"s1","attempt_of":null,"revision":"r1","threshold":4,"history":[]}' > "$work/correction.json"
+target/debug/ccwko correction --input "$work/correction.json" --json
+)
+```
+
+The store-free command proposes `parser-17-01` with disposition `issue`. It does not create a work order or dispatch anything; the caller keeps the history and acts on the answer. A saved decision replays unchanged, and at the threshold the disposition is `refer`. When cutting a feature-part successor, provide its immediate `--attempt-of`, group, parent and explicit dependencies. See [the correction contract](SPEC.md#9d-numbered-correction-decisions).
+
 ## Use the Rust library
 
-Pin the integrated source in your application's `Cargo.toml`. The crate is available through Git and isn't published on crates.io.
+Add [ccwkolib from crates.io](https://crates.io/crates/ccwkolib) to your Rust application:
 
-```toml
-[dependencies]
-ccwkolib = { git = "https://github.com/codedaptive/ccwkolib", rev = "5048ea8bce84ed9187bbe9ff3083f0ba49849819" }
+```sh
+cargo add ccwkolib
 ```
 
 ```rust
@@ -129,7 +146,7 @@ fn main() {
 - **Storage** supports in-memory and atomic-file stores. The [optional ledger example](crates/ccwkolib/examples/dark_modes) shows how a consumer can compile the integration out, leave it disabled or enable it.
 - **Promotion policy** records append-only results and evaluates caller-supplied policy against a transition, parent, scope and revision keys. `ccwko result` records a result on an order; `ccwko evaluate` can evaluate supplied results without opening a store, or include an order's results. Evaluation reports missing, failed, held and stale requirements, but runs no tests and does not enforce promotion. An ineligible evaluation still exits successfully: callers must check `eligible`, not just the exit code. See [the policy contract](SPEC.md#9b-promotion-policy) and [shared promotion fixtures](crates/ccwkolib/tests/fixtures/promotion/README.md).
 
-The [specification](SPEC.md) includes work in progress. The pinned revision above covers the lifecycle API, CLI examples and shared promotion-policy evaluator.
+See the [specification](SPEC.md) for the full contracts.
 
 ## Build and contribute
 
